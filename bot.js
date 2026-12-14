@@ -29,6 +29,7 @@ const STATE_FILE = ARGS.stato || path.join(__dirname, "stato.json");
 const TOKEN = process.env.TELEGRAM_TOKEN || "";
 const CHAT = process.env.TELEGRAM_CANALE || CFG.canale;
 const SECTION_LABEL = { hack: "🔓 HACK & SCENA", modport: "🧩 MOD & PORT", radar: "🛰 NUOVA VERSIONE", youtube: "🎬 NUOVO VIDEO" };
+const BOT_UA = "GuachNewsBot/1.0 (RSS reader; +https://github.com/guachamole95/guach-news-bot)";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 function parseArgs(a) {
@@ -74,7 +75,8 @@ async function fetchText(url) {
         signal: ctl.signal,
         redirect: "follow",
         headers: {
-          "User-Agent": UA,
+          // FxEmbed (fxtwitter) manda i browser su x.com: per lui mi presento come lettore di feed
+          "User-Agent": /fxtwitter\.com|fixupx\.com/i.test(url) ? BOT_UA : UA,
           Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8",
           "Accept-Language": "en-US,en;q=0.9,it;q=0.8",
         },

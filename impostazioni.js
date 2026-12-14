@@ -35,8 +35,8 @@ module.exports = {
   // le testate della scena ne danno già la notizia. Per accenderlo: true.
   radarGitHub: false,
 
-  // Titoli che non sono notizie da canale anche se parlano di mod o port (recensioni, trailer, connettori dei PC...).
-  escludiTitoli: "\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)",
+  // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).
+  escludiTitoli: "\\b(ai|reddit|subreddit|discord|twitch|forum|server) mods?\\b|\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)",
 
   // Niente link per scaricare giochi, ROM o repack: la notizia sulla scena va bene, il download no.
   // Se il link della notizia (o un link dentro il post) porta a uno di questi siti, la notizia non esce.
