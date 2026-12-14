@@ -529,17 +529,57 @@ function pwRanking(data) {
       if (Object.values(m.need || {}).some((v) => typeof v === "number" && v > 0)) continue;
       if (!best || m.score > best.score) best = { mode, score: m.score, fps: m.fps || 0, testers: m.testers };
     }
-    if (best) out.push(Object.assign({ id, name: b.name || id }, best));
+    if (best) out.push(Object.assign({ id, name: b.name || id, repo: b.repo || null }, best));
   }
   out.sort((a, b) => b.score - a.score);
   return out;
 }
 
+/* Le release di GitHub di un progetto, dal feed Atom pubblico (github.com/<repo>/releases.atom). */
+function parseReleases(xml) {
+  const out = [];
+  const re = /<entry\b[\s\S]*?<\/entry>/gi;
+  let m;
+  while ((m = re.exec(xml))) {
+    const e = m[0];
+    const g = (r) => { const x = r.exec(e); return x ? x[1] : ""; };
+    const id = GN.decodeEntities(g(/<id>([\s\S]*?)<\/id>/i).trim());
+    if (!id) continue;
+    out.push({
+      id,
+      tag: id.split("/").pop(),
+      title: GN.decodeEntities(g(/<title[^>]*>([\s\S]*?)<\/title>/i).trim()),
+      time: Date.parse(g(/<updated>([\s\S]*?)<\/updated>/i).trim()) || 0,
+      link: GN.decodeEntities(g(/<link[^>]*href="([^"]+)"/i)),
+      html: GN.decodeEntities(g(/<content[^>]*>([\s\S]*?)<\/content>/i)),
+    });
+  }
+  return out.sort((a, b) => b.time - a.time);
+}
+const PRERELEASE = /(^|[\s._/-])(pre|rc|beta|alpha|nightly|dev|test|draft|canary)([\s._\d-]|$)/i;
+/* Titolo da mostrare e le 3 novità principali (i titoletti delle note, o i primi punti se mancano). */
+function releaseInfo(rel) {
+  const clean = (x) => GN.decodeEntities(String(x).replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+  const ver = rel.tag.replace(/^v/i, "");
+  const skip = /download|credit|checksum|sha-?256|install|changelog|thanks|upgrad|known issues?/i;
+  const generic = /^(bug ?fix(es)?|fix(es)?|changes|improvements|what'?s new|new|features|notes?|other|misc(ellaneous)?|highlights|summary|details)$/i;
+  const heads = [...rel.html.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi)].map((x) => clean(x[1])).filter(Boolean);
+  let title = clean(rel.title) || rel.tag;
+  if (!/\s[-\u2013\u2014:]\s/.test(title)) {
+    const h = heads.find((x) => x.includes(ver) && /\s[-\u2013\u2014:]\s/.test(x));
+    if (h) title = h;
+  }
+  let hl = heads.filter((x) => !x.includes(ver) && !skip.test(x) && !generic.test(x));
+  if (hl.length < 2) hl = hl.concat([...rel.html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => clean(x[1])).filter(Boolean));
+  return { title, highlights: hl.slice(0, 3).map((x) => shorten(x, 110)) };
+}
+
 async function doPortWatch(state, dry) {
   const P = CFG.portwatch;
-  const out = { sent: [], failed: null, top: null, events: [], updated: null };
+  const out = { sent: [], failed: null, top: null, events: [], updated: null, versions: [] };
   const first = !state.portwatch;
   const pw = state.portwatch || { leader: null, pending: null, record: 0, fpsRecord: 0, lastLeaderPost: 0, news: [], sent: [] };
+  pw.rel = pw.rel || {};
   const site = P.sito;
   const footer = `\n\n🔗 <a href="${esc(site)}">PortWatch VI</a>`;
   const ref = "ℹ️ PC di riferimento di PortWatch: RTX 4070 + Ryzen 7 7700X, 1440p portato a 4K, senza frame generation.";
@@ -610,7 +650,44 @@ async function doPortWatch(state, dry) {
     }
   }
 
-  // 2. gli articoli di PortWatch
+  // 2. le nuove versioni dei primi in classifica (release di GitHub)
+  const V = P.versioni || {};
+  if (V.attivo && ranking && ranking.length) {
+    const ordinal = ["primo", "secondo", "terzo", "quarto", "quinto"];
+    const tops = ranking.slice(0, V.primi || 3);
+    for (let i = 0; i < tops.length; i++) {
+      const r = tops[i];
+      if (!r.repo || !/^[\w.-]+\/[\w.-]+$/.test(r.repo)) continue;
+      let rels;
+      try {
+        rels = parseReleases(await fetchText(`https://github.com/${r.repo}/releases.atom`));
+      } catch (e) {
+        log(`PortWatch: release di ${r.repo} non raggiunte (${e.message})`);
+        continue;
+      }
+      const known = pw.rel[r.repo];
+      const seen = new Set(known ? known.ids : []);
+      const fresh = rels.filter((x) => !seen.has(x.id));
+      const stable = fresh.filter((x) => !PRERELEASE.test(x.tag) && !PRERELEASE.test(x.title));
+      // la prima volta che vedo un progetto pubblico solo l'ultima versione e solo se è appena uscita
+      const maxAge = (known ? 48 : V.etaOre || 4) * H;
+      const rel = stable.find((x) => NOW - x.time <= maxAge);
+      if (rels[0]) out.versions.push(`${r.name} ${rels[0].tag}${rel ? " (nuova)" : ""}`);
+      pw.rel[r.repo] = { ids: rels.map((x) => x.id).concat(known ? known.ids : []).filter((x, j, a) => a.indexOf(x) === j).slice(0, 15), seen: NOW };
+      if (!rel) continue;
+      const info = releaseInfo(rel);
+      const fps = r.fps ? `, ${num(r.fps)} fps di media` : "";
+      const news = info.highlights.length ? `\n\nNovità:\n${info.highlights.map((x) => "• " + esc(x)).join("\n")}` : "";
+      posts.push({
+        label: `versione: ${r.name} ${rel.tag}`,
+        link: site,
+        text: `🆕 <b>GTA 6 SU PC · NUOVA VERSIONE</b>\n\n<b>${esc(info.title)}</b>\n\nÈ uscita la nuova versione di <b>${esc(r.name)}</b>, ${ordinal[i] || i + 1 + "°"} nella classifica di PortWatch (${pct(r.score)}, RT ${r.mode}${fps}).${news}${footer}`,
+      });
+    }
+    for (const k of Object.keys(pw.rel)) if (NOW - (pw.rel[k].seen || 0) > 7 * 24 * H) delete pw.rel[k];
+  }
+
+  // 3. gli articoli di PortWatch
   try {
     const items = GN.parseFeed(await fetchText(P.feed), {}).sort((a, b) => a.time - b.time);
     const skip = P.escludiNotizie ? new RegExp(P.escludiNotizie, "i") : null;
@@ -632,7 +709,7 @@ async function doPortWatch(state, dry) {
     log(`PortWatch: notizie non raggiunte (${e.message}), riprovo al prossimo giro`);
   }
 
-  // 3. pubblico, con un limite al giorno
+  // 4. pubblico, con un limite al giorno
   pw.sent = (pw.sent || []).filter((t) => NOW - t < 24 * H);
   let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.length);
   if (dry && out.top) log("\nPortWatch, classifica che calcolo: " + out.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} RT ${r.mode} (${r.testers} tester, ${num(r.fps)} fps)`).join(" | "));
@@ -693,6 +770,7 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   if (pw && pw.top) {
     lines.push(`- 🏁 PortWatch (dati del ${pw.updated || "?"}): ${pw.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} (RT ${r.mode})`).join(" · ")}`);
   }
+  if (pw && pw.versions && pw.versions.length) lines.push(`- 🆕 Versioni dei primi in classifica: ${pw.versions.join(" · ")}`);
   if (pw && pw.events && pw.events.length) lines.push(`- PortWatch, ${dry ? "pubblicherebbe" : "pubblicati"}: ${pw.events.join(" · ")}`);
   lines.push(`- Notizie nuove di hack, scena, mod e port: **${fresh_.length}**`);
   if (!dry) lines.push(`- Pubblicate adesso: **${sent.length}**`);

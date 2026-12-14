@@ -14,7 +14,8 @@ module.exports = {
 
   // GTA 6 su PC: gli aggiornamenti più importanti di PortWatch VI (portwatch-vi.xyz, la classifica dei port fatta coi test
   // della community). Escono: cambio del primo in classifica (confermato in due giri di fila), nuovi record di punteggio
-  // e di fps, e gli articoli di PortWatch (takedown, esclusive...). Il link è sempre a PortWatch, mai ai port.
+  // e di fps, le nuove versioni dei primi in classifica (versioni) e gli articoli di PortWatch (takedown, esclusive...).
+  // Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
   portwatch: {
     attivo: true,
     dati: "https://portwatch-vi.xyz/data/community.json",
@@ -24,8 +25,11 @@ module.exports = {
     soglieFps: [40, 50, 60],
     distaccoMinimo: 0.3,
     pausaCambioTestaOre: 3,
-    massimoAlGiorno: 4,
+    massimoAlGiorno: 6,
     escludiNotizie: "^New on PortWatch",
+    // Nuove versioni (release di GitHub) dei primi N della classifica. Le versioni di prova (pre, rc, beta) no.
+    // etaOre: quando un progetto entra tra i primi, pubblico la sua ultima versione solo se è uscita da meno di queste ore.
+    versioni: { attivo: true, primi: 3, etaOre: 4 },
   },
 
   // Sezioni di Guach News che finiscono nel canale.
