@@ -12,6 +12,22 @@ module.exports = {
     feed: "https://www.youtube.com/feeds/videos.xml?playlist_id=UULFtvXWmWcUXRk8HtHgXzWULA",
   },
 
+  // GTA 6 su PC: gli aggiornamenti più importanti di PortWatch VI (portwatch-vi.xyz, la classifica dei port fatta coi test
+  // della community). Escono: cambio del primo in classifica (confermato in due giri di fila), nuovi record di punteggio
+  // e di fps, e gli articoli di PortWatch (takedown, esclusive...). Il link è sempre a PortWatch, mai ai port.
+  portwatch: {
+    attivo: true,
+    dati: "https://portwatch-vi.xyz/data/community.json",
+    feed: "https://portwatch-vi.xyz/news/feed.xml",
+    sito: "https://portwatch-vi.xyz/",
+    sogliePunteggio: [95, 100],
+    soglieFps: [40, 50, 60],
+    distaccoMinimo: 0.3,
+    pausaCambioTestaOre: 3,
+    massimoAlGiorno: 4,
+    escludiNotizie: "^New on PortWatch",
+  },
+
   // Sezioni di Guach News che finiscono nel canale.
   sezioni: ["hack", "modport"],
 

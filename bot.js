@@ -29,6 +29,8 @@ const STATE_FILE = ARGS.stato || path.join(__dirname, "stato.json");
 const TOKEN = process.env.TELEGRAM_TOKEN || "";
 const CHAT = process.env.TELEGRAM_CANALE || CFG.canale;
 const SECTION_LABEL = { hack: "🔓 HACK & SCENA", modport: "🧩 MOD & PORT", radar: "🛰 NUOVA VERSIONE", youtube: "🎬 NUOVO VIDEO" };
+const pct = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",") + "%";
+const num = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
 const BOT_UA = "GuachNewsBot/1.0 (RSS reader; +https://github.com/guachamole95/guach-news-bot)";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
@@ -154,6 +156,7 @@ function saveState(st) {
   lines.push(` "creato": ${JSON.stringify(st.creato)},`);
   lines.push(` "youtube": ${JSON.stringify(st.youtube)},`);
   lines.push(` "radar": ${JSON.stringify(st.radar)},`);
+  if (st.portwatch) lines.push(` "portwatch": ${JSON.stringify(st.portwatch)},`);
   lines.push(` "storie": [`);
   st.storie.forEach((r, i) => lines.push("  " + JSON.stringify(r) + (i < st.storie.length - 1 ? "," : "")));
   lines.push(" ],");
@@ -265,6 +268,13 @@ async function main() {
   if (yt.failed) {
     if (!dry) saveState(state);
     console.error(`\nNon riesco a pubblicare: ${yt.failed}`);
+    process.exit(1);
+  }
+  // GTA 6 su PC: gli aggiornamenti di PortWatch
+  const pw = CFG.portwatch && CFG.portwatch.attivo ? await doPortWatch(state, dry) : { sent: [], failed: null };
+  if (pw.failed) {
+    if (!dry) saveState(state);
+    console.error(`\nNon riesco a pubblicare: ${pw.failed}`);
     process.exit(1);
   }
   const rules = GN.compileRules(S.CATEGORY_RULES);
@@ -457,7 +467,7 @@ async function main() {
     if (firstRun && !failed) state.creato = new Date(NOW).toISOString();
     saveState(state);
   }
-  writeSummary(status, sources.length, fresh_, sentNow, dry, failed, yt.sent);
+  writeSummary(status, sources.length, fresh_, sentNow, dry, failed, yt.sent, pw);
   if (failed) {
     console.error(`\nNon riesco a pubblicare: ${failed}`);
     process.exit(1);
@@ -502,6 +512,157 @@ async function doYouTube(state, firstRun, dry) {
   return out;
 }
 
+// ------------------------------------------------------------------ PortWatch VI (GTA 6 su PC)
+/* La classifica come sul sito: per ogni build conta il modo (RT on o off) col punteggio più alto, purché abbia almeno
+   25 tester e tutte le misure (need a zero). I build ritirati o sospesi non contano. */
+function pwRanking(data) {
+  const builds = Object.entries((data && data.builds) || {});
+  const hasRanked = builds.some(([, b]) => b && b.status === "ranked");
+  const out = [];
+  for (const [id, b] of builds) {
+    if (!b) continue;
+    const st = String(b.status || "");
+    if (hasRanked ? st !== "ranked" : /retired|held|removed|gone|dmca|banned|hidden|archived/i.test(st)) continue;
+    let best = null;
+    for (const [mode, m] of Object.entries(b.modes || {})) {
+      if (!m || typeof m.score !== "number" || (m.testers || 0) < 25) continue;
+      if (Object.values(m.need || {}).some((v) => typeof v === "number" && v > 0)) continue;
+      if (!best || m.score > best.score) best = { mode, score: m.score, fps: m.fps || 0, testers: m.testers };
+    }
+    if (best) out.push(Object.assign({ id, name: b.name || id }, best));
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out;
+}
+
+async function doPortWatch(state, dry) {
+  const P = CFG.portwatch;
+  const out = { sent: [], failed: null, top: null, events: [], updated: null };
+  const first = !state.portwatch;
+  const pw = state.portwatch || { leader: null, pending: null, record: 0, fpsRecord: 0, lastLeaderPost: 0, news: [], sent: [] };
+  const site = P.sito;
+  const footer = `\n\n🔗 <a href="${esc(site)}">PortWatch VI</a>`;
+  const ref = "ℹ️ PC di riferimento di PortWatch: RTX 4070 + Ryzen 7 7700X, 1440p portato a 4K, senza frame generation.";
+  const posts = [];
+
+  // 1. la classifica
+  let ranking = null;
+  try {
+    const data = JSON.parse(await fetchText(P.dati));
+    ranking = pwRanking(data);
+    out.updated = data.updated || null;
+  } catch (e) {
+    log(`PortWatch: classifica non raggiunta (${e.message}), riprovo al prossimo giro`);
+  }
+  if (ranking && ranking.length) {
+    out.top = ranking.slice(0, 5);
+    const top = ranking[0];
+    const fastest = ranking.reduce((a, b) => ((b.fps || 0) > (a.fps || 0) ? b : a), ranking[0]);
+    if (first || !pw.leader) {
+      // al primo giro mi segno com'è la classifica e basta
+      pw.leader = { id: top.id, name: top.name, score: top.score };
+      pw.record = Math.max(pw.record || 0, top.score);
+      pw.fpsRecord = Math.max(pw.fpsRecord || 0, fastest.fps || 0);
+    } else {
+      // cambio in testa: deve staccare il vecchio primo di un minimo e restare primo per due giri di fila
+      if (top.id !== pw.leader.id) {
+        const old = ranking.find((r) => r.id === pw.leader.id);
+        const gap = old ? top.score - old.score : Infinity;
+        if (gap >= (P.distaccoMinimo || 0)) {
+          pw.pending = pw.pending && pw.pending.id === top.id ? { id: top.id, count: pw.pending.count + 1 } : { id: top.id, count: 1 };
+          if (pw.pending.count >= 2) {
+            if (NOW - (pw.lastLeaderPost || 0) >= (P.pausaCambioTestaOre || 0) * H) {
+              const vs = old ? `davanti a ${esc(old.name)} (${pct(old.score)})` : `perché ${esc(pw.leader.name)}, che era primo, non è più in classifica`;
+              posts.push({
+                label: `cambio in testa: ${top.name}`,
+                link: site,
+                text: `🏁 <b>GTA 6 SU PC · CAMBIO IN TESTA</b>\n\n<b>${esc(top.name)}</b> è il nuovo primo nella classifica di PortWatch con il <b>${pct(top.score)}</b> (RT ${top.mode}), ${vs}.\n🎮 ${num(top.fps)} fps di media · 👥 ${top.testers} tester${footer}`,
+              });
+              pw.lastLeaderPost = NOW;
+            }
+            pw.leader = { id: top.id, name: top.name, score: top.score };
+            pw.pending = null;
+          }
+        } else pw.pending = null;
+      } else {
+        pw.pending = null;
+        pw.leader.score = top.score;
+      }
+      // record di punteggio: esce solo la soglia più alta superata per la prima volta
+      const scoreHit = (P.sogliePunteggio || []).filter((s) => top.score >= s && (pw.record || 0) < s).pop();
+      if (scoreHit !== undefined) {
+        posts.push({
+          label: `record ${scoreHit}%: ${top.name}`,
+          link: site,
+          text: `🚀 <b>GTA 6 SU PC · NUOVO RECORD</b>\n\nPer la prima volta un port supera il ${scoreHit}% su PortWatch: <b>${esc(top.name)}</b> arriva al <b>${pct(top.score)}</b> (RT ${top.mode}), con ${num(top.fps)} fps di media.\nℹ️ Su PortWatch il 100% vuol dire grafica da console a 30 fps su un PC di fascia media.${footer}`,
+        });
+      }
+      pw.record = Math.max(pw.record || 0, top.score);
+      const fpsHit = (P.soglieFps || []).filter((s) => (fastest.fps || 0) >= s && (pw.fpsRecord || 0) < s).pop();
+      if (fpsHit !== undefined) {
+        posts.push({
+          label: `${fpsHit} fps: ${fastest.name}`,
+          link: site,
+          text: `⚡ <b>GTA 6 SU PC · ${fpsHit} FPS</b>\n\n<b>${esc(fastest.name)}</b> è il primo port a superare i ${fpsHit} fps di media nei test di PortWatch: <b>${num(fastest.fps)} fps</b> (RT ${fastest.mode}).\n${ref}${footer}`,
+        });
+      }
+      pw.fpsRecord = Math.max(pw.fpsRecord || 0, fastest.fps || 0);
+    }
+  }
+
+  // 2. gli articoli di PortWatch
+  try {
+    const items = GN.parseFeed(await fetchText(P.feed), {}).sort((a, b) => a.time - b.time);
+    const skip = P.escludiNotizie ? new RegExp(P.escludiNotizie, "i") : null;
+    const seen = new Set(pw.news || []);
+    for (const it of items) {
+      const key = it.link || it.title;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      if (first || NOW - it.time > 48 * H || (skip && skip.test(it.title))) continue;
+      const desc = it.desc ? `\n\n${esc(shorten(it.desc, 300))}` : "";
+      posts.push({
+        label: `articolo: ${it.title}`,
+        link: it.link || site,
+        text: `📰 <b>GTA 6 SU PC · PORTWATCH</b>\n\n<b>${esc(it.title)}</b>${desc}\n\n🔗 <a href="${esc(it.link || site)}">PortWatch VI</a>`,
+      });
+    }
+    pw.news = Array.from(seen).slice(-80);
+  } catch (e) {
+    log(`PortWatch: notizie non raggiunte (${e.message}), riprovo al prossimo giro`);
+  }
+
+  // 3. pubblico, con un limite al giorno
+  pw.sent = (pw.sent || []).filter((t) => NOW - t < 24 * H);
+  let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.length);
+  if (dry && out.top) log("\nPortWatch, classifica che calcolo: " + out.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} RT ${r.mode} (${r.testers} tester, ${num(r.fps)} fps)`).join(" | "));
+  for (const msg of posts) {
+    if (quota <= 0) { log(`PortWatch: limite del giorno raggiunto, salto: ${msg.label}`); continue; }
+    if (dry) {
+      log("\n--- PUBBLICHEREI (PortWatch)\n" + msg.text.replace(/<[^>]+>/g, ""));
+      out.events.push(msg.label);
+      quota--;
+      continue;
+    }
+    const res = await sendPost(msg);
+    if (res && res.ok) {
+      out.sent.push(msg.label);
+      out.events.push(msg.label);
+      pw.sent.push(NOW);
+      quota--;
+      log(`  ✓ PortWatch: ${msg.label}`);
+      await sleep(1500);
+    } else if (res && res.error_code === 400 && !/chat not found|rights|administrator/i.test(res.description || "")) {
+      log(`  ✗ Telegram ha rifiutato il post PortWatch (${explainTelegramError(res)})`);
+    } else {
+      out.failed = explainTelegramError(res);
+      break;
+    }
+  }
+  if (!dry) state.portwatch = pw;
+  return out;
+}
+
 async function doRadar(radar, state, firstRun, dry) {
   const bySrc = {};
   for (const it of radar) if (!bySrc[it.src] || bySrc[it.src].time < it.time) bySrc[it.src] = it;
@@ -519,7 +680,7 @@ async function doRadar(radar, state, firstRun, dry) {
   }
 }
 
-function writeSummary(status, total, fresh_, sent, dry, failed, ytSent) {
+function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   const f = process.env.GITHUB_STEP_SUMMARY;
   if (!f) return;
   const lines = [];
@@ -529,6 +690,10 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent) {
   const bad = status.filter((s) => !s.ok);
   if (bad.length) lines.push(`- Non raggiunte: ${bad.map((s) => `${s.name} (${s.err})`).join(", ")}`);
   if (ytSent && ytSent.length) lines.push(`- 🎬 Video annunciati: ${ytSent.map((v) => v.title).join(" · ")}`);
+  if (pw && pw.top) {
+    lines.push(`- 🏁 PortWatch (dati del ${pw.updated || "?"}): ${pw.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} (RT ${r.mode})`).join(" · ")}`);
+  }
+  if (pw && pw.events && pw.events.length) lines.push(`- PortWatch, ${dry ? "pubblicherebbe" : "pubblicati"}: ${pw.events.join(" · ")}`);
   lines.push(`- Notizie nuove di hack, scena, mod e port: **${fresh_.length}**`);
   if (!dry) lines.push(`- Pubblicate adesso: **${sent.length}**`);
   if (failed) lines.push(`- ⚠️ **Errore Telegram:** ${failed}`);

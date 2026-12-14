@@ -5,6 +5,8 @@ Ogni 15 minuti circa, anche a PC spento, il bot:
 - **annuncia nel canale i tuoi video lunghi di YouTube** appena escono (gli Shorts no);
 - **pubblica le notizie di hack, scena, mod e port** prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link.
 
+- **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai ai port.
+
 Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti di minuti).
 
 ## Cosa pubblica e cosa no
@@ -15,6 +17,7 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
 - Al massimo **3 notizie per giro e 12 al giorno**, così il canale non diventa spam. I video YouTube non contano nel limite.
 - Dalle 23 alle 8 le notizie escono lo stesso, ma **senza suono di notifica**.
 - Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
+- PortWatch: al massimo 4 post al giorno. Un cambio in testa esce solo se il nuovo primo resta primo per due giri di fila (circa mezz'ora), così non escono post a ogni piccola oscillazione, e non più di uno ogni 3 ore. Gli articoli «New on PortWatch» (novità del sito) non escono.
 
 Tutti questi numeri si cambiano in `impostazioni.js`.
 
