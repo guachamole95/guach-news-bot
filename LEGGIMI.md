@@ -1,0 +1,57 @@
+# Bot Telegram di Guach a Mole
+
+Ogni 15 minuti circa, anche a PC spento, il bot:
+
+- **annuncia nel canale i tuoi video lunghi di YouTube** appena escono (gli Shorts no);
+- **pubblica le notizie di hack, scena, mod e port** prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link.
+
+Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti di minuti).
+
+## Cosa pubblica e cosa no
+
+- Solo le sezioni **Hack & Scena** e **Mod & Port**, solo dalle testate principali di Guach News, solo notizie uscite da meno di 12 ore.
+- Se più testate danno la stessa notizia esce una volta sola, e sotto c'è scritto quante ne parlano.
+- **Niente link per scaricare** giochi, ROM o repack. Se il link della notizia, o un link dentro un post di Pirat_Nation, porta a un sito di download, la notizia non esce. La notizia *sulla* scena passa, il download no.
+- Al massimo **3 notizie per giro e 12 al giorno**, così il canale non diventa spam. I video YouTube non contano nel limite.
+- Dalle 23 alle 8 le notizie escono lo stesso, ma **senza suono di notifica**.
+- Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
+
+Tutti questi numeri si cambiano in `impostazioni.js`.
+
+## Come si accende (una volta sola)
+
+1. **Crea il repository.** Su github.com in alto a destra premi **+** → **New repository**.
+   - Nome: `guach-news-bot`
+   - **Public** (serve per avere GitHub Actions gratis senza limiti; il token resta segreto lo stesso)
+   - Premi **Create repository**.
+2. **Carica i file.** Nella pagina del repository vuoto clicca **uploading an existing file** e trascina dentro *tutto il contenuto* della cartella del bot, compresa la cartella `.github`. Poi premi **Commit changes**.
+   - Se la cartella `.github` non si carica: **Add file** → **Create new file**, come nome scrivi `.github/workflows/bot.yml` e incolla il contenuto di quel file.
+3. **Metti il token del bot.** Nel repository: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+   - Name: `TELEGRAM_TOKEN`
+   - Secret: il token che ti ha dato @BotFather
+   - **Add secret**. Da lì non lo vede più nessuno, neanche tu: si può solo sostituire.
+4. **Prova il collegamento.** Scheda **Actions** → a sinistra **Bot Telegram Guach News** → **Run workflow** → azione **ciao** → **Run workflow**. Nel canale deve arrivare un messaggio di prova (silenzioso): cancellalo pure.
+5. **Guarda cosa pubblicherebbe.** Stessa cosa con l'azione **prova**: apri il giro finito e in fondo trovi il riepilogo con le fonti lette e le notizie che uscirebbero. Non pubblica niente.
+
+Fatto: da quel momento parte da solo ogni 15 minuti circa.
+
+## Se qualcosa non va
+
+- **Actions** mostra ogni giro: verde = tutto ok, rosso = errore. Aprendo un giro, il riepilogo dice cosa è successo (fonti non raggiunte, notizie pubblicate, errori di Telegram con la spiegazione).
+- Se il giro è rosso con *«il token del bot è sbagliato»*: rifai il punto 3.
+- Se dice *«il bot non è admin del canale»*: nel canale controlla che il bot sia amministratore con **Post Messages**.
+- GitHub ti manda una mail quando un giro fallisce.
+
+## Fermarlo o cambiarlo
+
+- **Fermarlo:** Actions → Bot Telegram Guach News → **⋯** → **Disable workflow**. Per riaccenderlo, **Enable workflow**.
+- **Cambiare le regole:** apri `impostazioni.js` su GitHub → matita → modifica → **Commit changes**. Vale dal giro dopo.
+- **Togliere gli annunci YouTube:** in `impostazioni.js` metti `attivo: false` sotto `youtube`.
+
+## I file
+
+- `bot.js` — il bot
+- `impostazioni.js` — le regole (canale, sezioni, limiti, siti bloccati)
+- `engine.js`, `sources.js` — motore e fonti di Guach News (copie identiche a quelle dell'app)
+- `stato.json` — cosa è già uscito, lo aggiorna il bot da solo: non toccarlo
+- `.github/workflows/bot.yml` — dice a GitHub quando far partire il bot
