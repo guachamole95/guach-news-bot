@@ -1,0 +1,65 @@
+name: Bot Telegram Guach News
+
+on:
+  # ogni 15 minuti circa (GitHub a volte ritarda di qualche minuto); minuti sfalsati per evitare l'ora piena, quando è più carico
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  # dalla scheda Actions: "Run workflow"
+  workflow_dispatch:
+    inputs:
+      azione:
+        description: "giro = pubblica come sempre · prova = mostra cosa pubblicherebbe senza pubblicare · ciao = messaggio di prova nel canale"
+        type: choice
+        default: giro
+        options:
+          - giro
+          - prova
+          - ciao
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guach-news-bot
+  cancel-in-progress: false
+
+jobs:
+  giro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installa
+        run: npm ci --no-audit --no-fund
+
+      - name: Giro del bot
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          AZIONE: ${{ github.event.inputs.azione || 'giro' }}
+        run: |
+          case "$AZIONE" in
+            prova) node bot.js --prova ;;
+            ciao)  node bot.js --ciao ;;
+            *)     node bot.js ;;
+          esac
+
+      - name: Salva cosa è già uscito
+        if: always() && (github.event.inputs.azione || 'giro') == 'giro'
+        run: |
+          [ -f stato.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stato.json
+          if git diff --cached --quiet; then echo "Niente di nuovo da salvare"; exit 0; fi
+          git commit -q -m "Stato del bot"
+          for i in 1 2 3; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep 5
+          done
+          exit 1
