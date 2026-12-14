@@ -272,7 +272,10 @@ async function main() {
   const lowRe = new RegExp(S.LOW_VALUE, "i");
   const interestRules = GN.compileInterest(S.INTEREST_RULES);
   const wanted = new Set(CFG.sezioni);
-  const exclude = new RegExp(CFG.escludiTitoli, "i");
+  const excludeTitles = new RegExp(CFG.escludiTitoli, "i");
+  const attacks = CFG.escludiAttacchi ? new RegExp(CFG.escludiAttacchi, "i") : null;
+  const scene = CFG.salvaScena ? new RegExp(CFG.salvaScena, "i") : null;
+  const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) };
 
   const sources = S.DEFAULT_SOURCES.filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0 && (s.role !== "radar" || CFG.radarGitHub));
   const status = [];

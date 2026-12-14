@@ -38,6 +38,11 @@ module.exports = {
   // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).
   escludiTitoli: "\\b(ai|reddit|subreddit|discord|twitch|forum|server) mods?\\b|\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)",
 
+  // Niente attacchi informatici (furti di dati, ransomware, cyberattacchi): nel canale interessano port e jailbreak.
+  // Restano le notizie che parlano anche di jailbreak, homebrew o emulatori (salvaScena).
+  escludiAttacchi: "cyber ?-?attacks?|cyberattacchi|cybersecurity|cyber ?security|ransomware|malware|spyware|phishing|botnet|\\bddos\\b|data breach|\\bbreach(ed|es)?\\b|\\bstolen\\b|\\bsteal(s|ing)?\\b|leaked (data|passwords|credentials|emails)|credentials|passwords?\\b|account takeover|hackers? (group|gang|stole|claim|claims|leak|leaked|attack|attacked|breached)|hacking (group|agents?|campaign)|\\bhacked\\b|extortion|state-sponsored|\\bwiper\\b|scam(mers|s)?\\b",
+  salvaScena: "jailbreak|jailbroken|homebrew|\\bcfw\\b|custom firmware|kernel exploit|hypervisor|modchip|\\bhen\\b|goldhen|etahen|kaihen|emulat",
+
   // Niente link per scaricare giochi, ROM o repack: la notizia sulla scena va bene, il download no.
   // Se il link della notizia (o un link dentro il post) porta a uno di questi siti, la notizia non esce.
   siti_bloccati: [
