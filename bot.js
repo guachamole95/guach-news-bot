@@ -138,6 +138,20 @@ function sameStory(a, b) {
   return GN._pair(a, b) > 0 && !conflict(a, b);
 }
 
+/* Controllo in più, più largo di sameStory: con tante testate la stessa notizia arriva con titoli diversi
+   («New PS5 update drops…» e «New PS5 Firmware Update Is Available Now»). Le parole generiche della scena non contano. */
+const GENERIC = new Set(GN.tokens("ps5 ps4 ps3 switch2 switch xbox series nintendo sony microsoft playstation homebrew jailbreak jailbroken jailbroke emulator emulators emulation port ports ported porting modder modders mod mods modding gta6 gta5 pc firmware exploit exploits hack hacks hacker hackers hacked unofficial fan made release version game console consoles player players add adds added bring brings build builds run runs running boot boots work works working support supports supported gain gains hit hits launch launches now first make makes get gets"));
+const FW = /\b(firmware|system software|system) update\b|\bupdate\b.{0,80}\bfirmware\b|\bfirmware\b.{0,30}\bupdate\b/i;
+const FW_PLATFORMS = ["ps5", "ps4", "ps3", "switch2", "switch", "xbox", "vita", "3ds", "wiiu"];
+function sameish(ta, tb) {
+  const A = new Set(GN.tokens(ta)), B = new Set(GN.tokens(tb));
+  let shared = 0, specific = 0;
+  for (const w of A) if (B.has(w)) { shared++; if (!GENERIC.has(w) && !/\d/.test(w)) specific++; }
+  if (specific >= 2 || (specific >= 1 && shared >= 3)) return true;
+  if (FW.test(ta) && FW.test(tb) && FW_PLATFORMS.some((p) => A.has(p) && B.has(p))) return true;
+  return false;
+}
+
 // ------------------------------------------------------------------ stato (cosa è già uscito)
 function loadState() {
   try {
@@ -420,6 +434,8 @@ async function main() {
       dup = recentRecords.find((r) => r.lead && r.fonte !== st.src && inCluster.has(r.lead) && !conflict(st.lead, inCluster.get(r.lead)));
     }
     if (!dup) dup = pseudo.find((p) => p.rec.fonte !== st.src && sameStory(st.lead, p));
+    if (!dup) dup = recentRecords.find((r) => NOW - r.t < 48 * H && r.fonte !== st.src && sameish(st.title, r.titolo) && !conflict(st.lead, { title: r.titolo, desc: "" }));
+
     if (dup) {
       const r = dup.rec || dup;
       const add = st.ids.filter((id) => r.ids.indexOf(id) < 0);
@@ -429,6 +445,12 @@ async function main() {
     fresh_.push(st);
   }
   fresh_.sort((a, b) => b.score - a.score);
+  // la stessa notizia da due testate nello stesso giro: resta solo la più forte
+  for (let i = fresh_.length - 1; i > 0; i--) {
+    const st = fresh_[i];
+    const twin = fresh_.slice(0, i).find((o) => o.src !== st.src && sameish(st.title, o.title) && !conflict(st.lead, o.lead));
+    if (twin) { twin.ids = twin.ids.concat(st.ids).slice(0, 40); fresh_.splice(i, 1); }
+  }
   if (ARGS.debug) fresh_.forEach((st) => log(`  · ${st.score.toFixed(1).padStart(5)} ${st.section.padEnd(7)} ${st.srcName.padEnd(18)} ${st.title.slice(0, 90)}`));
   for (const st of blocked) {
     if (!recentRecords.some((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0))) {
