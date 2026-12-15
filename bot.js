@@ -117,7 +117,7 @@ function blockedReason(it) {
   const urls = raw.match(/https?:\/\/[^\s"'<>)\]]+/gi) || [];
   for (const u of urls) if (BLOCK_SITES.test(u.replace(/^https?:\/\//i, ""))) return "dentro c'è un link a un sito di download";
   // le parole contano nel titolo e, per i post dei social, in tutto il testo (negli articoli "download now" è normale)
-  if (BLOCK_WORDS.test(it.title + " " + (it.src === "piratnation" ? raw : ""))) return "parla di un download diretto";
+  if (BLOCK_WORDS.test(it.title + " " + (it.isX ? raw : ""))) return "parla di un download diretto";
   return "";
 }
 
@@ -322,7 +322,12 @@ async function main() {
           it.raw = raws.get(it.link) || "";
           it.firstSeen = state.visti[it.id] || NOW;
           if (!it.time || it.time > NOW + H) it.time = it.firstSeen;
-          if (s.id === "piratnation") { it.feedTitle = it.title; it.title = tweetTitle(it); }
+          if (s.id === "piratnation" || s.x) {
+            // post di X: niente risposte né repost, il titolo sono le prime frasi del testo
+            const body = String(it.desc || it.title || "").trim();
+            if (/^(@\w|RT @|R to @)/i.test(body) || /^(@\w|RT @|R to @)/i.test(it.title)) continue;
+            it.feedTitle = it.title; it.title = tweetTitle(it); it.isX = true;
+          }
           (s.role === "radar" ? radar : items).push(it);
           n++;
         }
@@ -414,7 +419,7 @@ async function main() {
       st.section = CFG.sezioni.find((t) => pick.tags.indexOf(t) >= 0) || CFG.sezioni.find((t) => c.tags.indexOf(t) >= 0);
       st.title = pick.title;
       st.link = niceLink(pick.link);
-      st.srcName = pick.src === "piratnation" ? "Pirat_Nation su X" : pick.srcName;
+      st.srcName = pick.src === "piratnation" ? "Pirat_Nation su X" : pick.isX ? `${pick.srcName} su X` : pick.srcName;
       st.outlets = local.length === 1 ? c.outlets.length : 1 + st.alts.length;
       st.score = local.length === 1 ? GN.bombScore(c, NOW) : pick.int.score + 2.2 - (NOW - pick.time) / H / 8;
       stories.push(st);

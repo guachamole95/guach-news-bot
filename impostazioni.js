@@ -45,6 +45,15 @@ module.exports = {
   // Fonti in più, solo per il bot (stesso formato di sources.js).
   fontiExtra: [
     { id: "wololo", name: "Wololo", url: "https://wololo.net/feed/", role: "main", cats: ["hack"] },
+    // Gli hacker della scena su X (letti come Pirat_Nation, tramite FxEmbed). Escono solo i post che parlano di
+    // jailbreak, exploit, firmware, mod o port (le regole di Guach News), mai risposte, repost o post con link di download.
+    { id: "x_gezine", name: "Gezine", url: "https://fxtwitter.com/gezine_dev/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_jordy", name: "Jordy", url: "https://fxtwitter.com/couldbeautism/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_echostretch", name: "EchoStretch", url: "https://fxtwitter.com/StretchEcho/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_mansour", name: "Mansour", url: "https://fxtwitter.com/iiMansourrr/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_theflow", name: "TheFlow", url: "https://fxtwitter.com/theflow0/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_zeco", name: "Zeco", url: "https://fxtwitter.com/notnotzecoxao/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
+    { id: "x_kurumuz", name: "Kurumuz", url: "https://fxtwitter.com/kurumuz/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
   ],
 
   // Le fonti che il bot NON legge (id presi da sources.js). Reddit blocca i server di GitHub.
