@@ -38,6 +38,14 @@ module.exports = {
 
   // Sezioni di Guach News che finiscono nel canale.
   sezioni: ["hack", "modport"],
+  // Le testate «spia» (IGN, Kotaku, GamesRadar, Wccftech, Push Square, Ars Technica...) in Guach News servono solo a
+  // capire quanto è diffusa una notizia. Nel canale possono anche pubblicarla, ma solo per mod, port, hack e scena
+  // e solo se uscita da meno di etaMassimaOre (il 15-12 i siti della scena erano fermi e il bot non trovava niente).
+  spieNelCanale: true,
+  // Fonti in più, solo per il bot (stesso formato di sources.js).
+  fontiExtra: [
+    { id: "wololo", name: "Wololo", url: "https://wololo.net/feed/", role: "main", cats: ["hack"] },
+  ],
 
   // Le fonti che il bot NON legge (id presi da sources.js). Reddit blocca i server di GitHub.
   fontiEscluse: ["reddit"],
@@ -60,7 +68,7 @@ module.exports = {
   radarGitHub: false,
 
   // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).
-  escludiTitoli: "\\b(ai|reddit|subreddit|discord|twitch|forum|server) mods?\\b|\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)",
+  escludiTitoli: "\\b(ai|reddit|subreddit|discord|twitch|forum|server) mods?\\b|\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)|\\bdump(ed|s)? (him|her|them|by)\\b|\\bdumped from\\b|\\bdump(ed|s)? (the|his|her|their) (band|group|singer|partner|girlfriend|boyfriend|wife|husband)\\b|\\bexploit(s|ed|ing)?\\b.{0,30}\\b(moderation|reporting|report system|refunds?|matchmaking|leaderboards?|achievements?|loophole|economy)\\b|\\bemulation (handhelds?|consoles?|devices?)\\b",
 
   // Niente attacchi informatici (furti di dati, ransomware, cyberattacchi): nel canale interessano port e jailbreak.
   // Restano le notizie che parlano anche di jailbreak, homebrew o emulatori (salvaScena).

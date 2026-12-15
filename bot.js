@@ -288,7 +288,7 @@ async function main() {
   const scene = CFG.salvaScena ? new RegExp(CFG.salvaScena, "i") : null;
   const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) };
 
-  const sources = S.DEFAULT_SOURCES.filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0 && (s.role !== "radar" || CFG.radarGitHub));
+  const sources = S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0 && (s.role !== "radar" || CFG.radarGitHub));
   const status = [];
   const items = [];
   const radar = [];
@@ -337,13 +337,15 @@ async function main() {
 
   // stessa logica di Guach News: sezioni, filtri, interesse, fonti che contano solo per la diffusione
   const byId = {};
-  S.DEFAULT_SOURCES.forEach((s) => (byId[s.id] = s));
+  S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).forEach((s) => (byId[s.id] = s));
   const news = [];
   for (const it of items) {
     const s = byId[it.src];
     GN.classify(it, s, rules, filters, lowRe);
     if (it.hidden) continue;
     it.int = GN.interest(it.title, interestRules, null);
+    // le testate «spia» possono pubblicare anche loro, ma solo mod, port, hack e scena e solo se fresche
+    if (CFG.spieNelCanale && s.role === "spy" && it.tags.some((t) => wanted.has(t))) { it.role = "main"; it.promoted = true; }
     if (s.minInterest && it.role === "main" && it.int.score < s.minInterest) it.role = "spy";
     // ricordo quando ho visto la prima volta solo gli articoli che possono finire nel canale (lo stato resta piccolo)
     if (it.role === "main" && it.tags.some((t) => wanted.has(t)) && !state.visti[it.id]) state.visti[it.id] = it.firstSeen;
@@ -361,7 +363,7 @@ async function main() {
   const clusters = GN.cluster(recent);
 
   // le notizie da canale: testate principali, sezioni scelte, fresche
-  const fresh = (it) => NOW - it.time < CFG.etaMassimaOre * H || (it.firstSeen >= NOW - 2 * H && NOW - it.time < 36 * H);
+  const fresh = (it) => NOW - it.time < CFG.etaMassimaOre * H || (!it.promoted && it.firstSeen >= NOW - 2 * H && NOW - it.time < 36 * H);
   const stories = [];
   const blocked = [];
   for (const c of clusters) {
