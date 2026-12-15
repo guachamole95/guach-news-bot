@@ -157,6 +157,7 @@ function saveState(st) {
   lines.push(` "youtube": ${JSON.stringify(st.youtube)},`);
   lines.push(` "radar": ${JSON.stringify(st.radar)},`);
   if (st.portwatch) lines.push(` "portwatch": ${JSON.stringify(st.portwatch)},`);
+  if (st.fonti) lines.push(` "fonti": ${JSON.stringify(st.fonti)},`);
   lines.push(` "storie": [`);
   st.storie.forEach((r, i) => lines.push("  " + JSON.stringify(r) + (i < st.storie.length - 1 ? "," : "")));
   lines.push(" ],");
@@ -311,6 +312,8 @@ async function main() {
           (s.role === "radar" ? radar : items).push(it);
           n++;
         }
+        // una pagina web al posto del feed (di solito un blocco anti-bot) non conta come fonte letta
+        if (!n && /^\s*(<!doctype html|<html)/i.test(text)) throw new Error("pagina web al posto del feed (forse un blocco anti-bot)");
         status.push({ id: s.id, name: s.name, ok: true, n });
       } catch (e) {
         status.push({ id: s.id, name: s.name, ok: false, err: String(e.message || e).slice(0, 80) });
@@ -319,7 +322,12 @@ async function main() {
   };
   await Promise.all(Array.from({ length: 8 }, worker));
   const okSources = status.filter((s) => s.ok).length;
-  log(`Fonti lette: ${okSources}/${sources.length}`);
+  log(`Fonti lette: ${okSources}/${sources.length} · articoli letti: ${items.length}`);
+  status.filter((s) => s.ok).forEach((s) => ARGS.debug && log(`  · ${s.name}: ${s.n}`));
+  const empty = status.filter((s) => s.ok && !s.n);
+  if (empty.length) log(`  Fonti vuote: ${empty.map((s) => s.name).join(", ")}`);
+  // le fonti che non danno articoli restano scritte nello stato: si vedono anche senza aprire GitHub
+  state.fonti = status.filter((s) => !s.ok || !s.n).map((s) => `${s.name}: ${s.ok ? "0 articoli" : String(s.err).replace(/HTTP \d{3}/, "errore HTTP").slice(0, 60)}`).sort();
   status.filter((s) => !s.ok).forEach((s) => log(`  ✗ ${s.name}: ${s.err}`));
   if (!okSources) {
     console.error("Nessuna fonte raggiungibile: niente da fare in questo giro.");
@@ -711,7 +719,7 @@ async function doPortWatch(state, dry) {
       const maxAge = (known ? 48 : V.etaOre || 4) * H;
       const rel = stable.find((x) => NOW - x.time <= maxAge);
       if (rels[0]) out.versions.push(`${r.name} ${rels[0].tag}${rel ? " (nuova)" : ""}`);
-      pw.rel[r.repo] = { ids: rels.map((x) => x.id).concat(known ? known.ids : []).filter((x, j, a) => a.indexOf(x) === j).slice(0, 15), seen: NOW };
+      pw.rel[r.repo] = { ids: rels.map((x) => x.id).concat(known ? known.ids : []).filter((x, j, a) => a.indexOf(x) === j).slice(0, 15), seen: known && NOW - (known.seen || 0) < 12 * H ? known.seen : NOW };
       if (!rel) continue;
       const info = releaseInfo(rel);
       const fps = r.fps ? `, ${num(r.fps)} fps di media` : "";
@@ -801,7 +809,10 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   const lines = [];
   lines.push(`## Giro del bot · ${new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short" }).format(new Date(NOW))}${dry ? " · PROVA (non pubblica)" : ""}`);
   lines.push("");
-  lines.push(`- Fonti lette: **${status.filter((s) => s.ok).length}/${total}**`);
+  lines.push(`- Fonti lette: **${status.filter((s) => s.ok).length}/${total}** · articoli letti: **${status.reduce((a, s) => a + (s.n || 0), 0)}**`);
+  const empty = status.filter((s) => s.ok && !s.n);
+  if (empty.length) lines.push(`- ⚠️ Fonti vuote (0 articoli): ${empty.map((s) => s.name).join(", ")}`);
+  lines.push(`- Per fonte: ${status.filter((s) => s.ok).map((s) => `${s.name} ${s.n}`).join(" · ")}`);
   const bad = status.filter((s) => !s.ok);
   if (bad.length) lines.push(`- Non raggiunte: ${bad.map((s) => `${s.name} (${s.err})`).join(", ")}`);
   if (ytSent && ytSent.length) lines.push(`- 🎬 Video annunciati: ${ytSent.map((v) => v.title).join(" · ")}`);
