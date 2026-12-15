@@ -3,7 +3,7 @@
 Ogni 15 minuti circa, anche a PC spento, il bot:
 
 - **annuncia nel canale i tuoi video lunghi di YouTube** appena escono (gli Shorts no);
-- **pubblica le notizie di hack, scena, mod e port** prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link.
+- **pubblica le notizie di hack, scena, mod e port** prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link. Nel canale possono pubblicare anche le testate che in Guach News servono solo a contare la diffusione (IGN, Kotaku, GamesRadar, Wccftech, Push Square...), ma solo per queste sezioni; la stessa notizia da due testate esce una volta sola. Più Wololo, solo per il bot.
 
 - **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps), quando esce una nuova versione di uno dei primi 3 in classifica (release su GitHub, con le novità principali) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
 
@@ -40,7 +40,7 @@ Fatto: da quel momento parte da solo ogni 15 minuti circa.
 
 ## Se qualcosa non va
 
-- **Actions** mostra ogni giro: verde = tutto ok, rosso = errore. Aprendo un giro, il riepilogo dice cosa è successo (fonti non raggiunte, notizie pubblicate, errori di Telegram con la spiegazione).
+- **Actions** mostra ogni giro: verde = tutto ok, rosso = errore. Aprendo un giro, il riepilogo dice cosa è successo (fonti non raggiunte o vuote, articoli letti per fonte, notizie pubblicate, errori di Telegram con la spiegazione). Le fonti che non danno articoli restano scritte anche in `stato.json`, alla voce `fonti`. Nell'azione **prova** il riepilogo dice anche quanto è recente l'ultimo articolo di ogni fonte.
 - Se il giro è rosso con *«il token del bot è sbagliato»*: rifai il punto 3.
 - Se dice *«il bot non è admin del canale»*: nel canale controlla che il bot sia amministratore con **Post Messages**.
 - GitHub ti manda una mail quando un giro fallisce.
