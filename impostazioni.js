@@ -47,6 +47,13 @@ module.exports = {
     { id: "wololo", name: "Wololo", url: "https://wololo.net/feed/", role: "main", cats: ["hack"] },
     // Gli hacker della scena su X (letti come Pirat_Nation, tramite FxEmbed). Escono solo i post che parlano di
     // jailbreak, exploit, firmware, mod o port (le regole di Guach News), mai risposte, repost o post con link di download.
+    { id: "t_nitter", name: "TEST nitter.net", url: "https://nitter.net/couldbeautism/rss", role: "main", cats: ["giochi"], x: true },
+    { id: "t_xcancel", name: "TEST xcancel", url: "https://xcancel.com/couldbeautism/rss", role: "main", cats: ["giochi"], x: true },
+    { id: "t_poast", name: "TEST nitter.poast", url: "https://nitter.poast.org/couldbeautism/rss", role: "main", cats: ["giochi"], x: true },
+    { id: "t_privdev", name: "TEST nitter.privacydev", url: "https://nitter.privacydev.net/couldbeautism/rss", role: "main", cats: ["giochi"], x: true },
+    { id: "t_fixupx", name: "TEST fixupx", url: "https://fixupx.com/couldbeautism/feed.xml", role: "main", cats: ["giochi"], x: true },
+    { id: "t_fxapi", name: "TEST fxapi", url: "https://api.fxtwitter.com/2/profile/couldbeautism/statuses", role: "main", cats: ["giochi"], x: true },
+    { id: "t_rsshub", name: "TEST rsshub", url: "https://rsshub.app/twitter/user/couldbeautism", role: "main", cats: ["giochi"], x: true },
     { id: "x_gezine", name: "Gezine", url: "https://fxtwitter.com/gezine_dev/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
     { id: "x_jordy", name: "Jordy", url: "https://fxtwitter.com/couldbeautism/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
     { id: "x_echostretch", name: "EchoStretch", url: "https://fxtwitter.com/StretchEcho/feed.xml?count=20", role: "main", cats: ["giochi"], minInterest: 1.5, x: true },
