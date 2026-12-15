@@ -527,7 +527,7 @@ function pwRanking(data) {
     for (const [mode, m] of Object.entries(b.modes || {})) {
       if (!m || typeof m.score !== "number" || (m.testers || 0) < 25) continue;
       if (Object.values(m.need || {}).some((v) => typeof v === "number" && v > 0)) continue;
-      if (!best || m.score > best.score) best = { mode, score: m.score, fps: m.fps || 0, testers: m.testers };
+      if (!best || m.score > best.score) best = { mode, score: m.score, fps: m.fps || 0, testers: m.testers, burst: m.burst === true || b.burst === true };
     }
     if (best) out.push(Object.assign({ id, name: b.name || id, repo: b.repo || null }, best));
   }
@@ -594,61 +594,98 @@ async function doPortWatch(state, dry) {
   } catch (e) {
     log(`PortWatch: classifica non raggiunta (${e.message}), riprovo al prossimo giro`);
   }
+  /* Niente annunci su dati di passaggio: un cambio in testa o un record esce solo se resta vero per almeno
+     confermaMinuti (e confermaGiri giri di fila), e mai se il build è in «burst» su PortWatch, cioè con tante
+     segnalazioni arrivate di colpo (la notte del 15-12 Project-Kovak è salito al 95,6% ed è sparito dopo 40 minuti). */
+  pw.watch = pw.watch || {};
+  const holding = new Set();
+  const needRuns = P.confermaGiri || 3;
+  const needMs = (P.confermaMinuti || 60) * 60000;
+  const confirmed = (key, ok) => {
+    if (!ok) return false;
+    holding.add(key);
+    const w = pw.watch[key] || (pw.watch[key] = { first: NOW, count: 0 });
+    w.count++;
+    return w.count >= needRuns && NOW - w.first >= needMs;
+  };
+  const ev = [];
   if (ranking && ranking.length) {
     out.top = ranking.slice(0, 5);
     const top = ranking[0];
-    const fastest = ranking.reduce((a, b) => ((b.fps || 0) > (a.fps || 0) ? b : a), ranking[0]);
-    if (first || !pw.leader) {
-      // al primo giro mi segno com'è la classifica e basta
-      pw.leader = { id: top.id, name: top.name, score: top.score };
-      pw.record = Math.max(pw.record || 0, top.score);
-      pw.fpsRecord = Math.max(pw.fpsRecord || 0, fastest.fps || 0);
+    const clean = ranking.filter((r) => !r.burst);
+    const best = clean[0] || null;
+    const fastest = clean.reduce((a, b) => (!a || (b.fps || 0) > (a.fps || 0) ? b : a), null);
+    const reached = (list, v) => (list || []).filter((t) => v >= t);
+    if (first || !pw.leader || !pw.done) {
+      // al primo giro (o dopo l'aggiornamento) mi segno com'è la classifica e basta, senza pubblicare
+      if (first || !pw.leader) pw.leader = { id: top.id, name: top.name, score: top.score };
+      pw.done = { score: reached(P.sogliePunteggio, best ? best.score : 0), fps: reached(P.soglieFps, fastest ? fastest.fps || 0 : 0) };
+      pw.pending = null;
+      pw.watch = {};
     } else {
-      // cambio in testa: deve staccare il vecchio primo di un minimo e restare primo per due giri di fila
+      // cambio in testa: il nuovo primo deve staccare il vecchio di un minimo, non essere in burst e restare primo per un po'
       if (top.id !== pw.leader.id) {
         const old = ranking.find((r) => r.id === pw.leader.id);
         const gap = old ? top.score - old.score : Infinity;
-        if (gap >= (P.distaccoMinimo || 0)) {
-          pw.pending = pw.pending && pw.pending.id === top.id ? { id: top.id, count: pw.pending.count + 1 } : { id: top.id, count: 1 };
-          if (pw.pending.count >= 2) {
-            if (NOW - (pw.lastLeaderPost || 0) >= (P.pausaCambioTestaOre || 0) * H) {
-              const vs = old ? `davanti a ${esc(old.name)} (${pct(old.score)})` : `perché ${esc(pw.leader.name)}, che era primo, non è più in classifica`;
-              posts.push({
-                label: `cambio in testa: ${top.name}`,
-                link: site,
-                text: `🏁 <b>GTA 6 SU PC · CAMBIO IN TESTA</b>\n\n<b>${esc(top.name)}</b> è il nuovo primo nella classifica di PortWatch con il <b>${pct(top.score)}</b> (RT ${top.mode}), ${vs}.\n🎮 ${num(top.fps)} fps di media · 👥 ${top.testers} tester${footer}`,
-              });
-              pw.lastLeaderPost = NOW;
-            }
-            pw.leader = { id: top.id, name: top.name, score: top.score };
-            pw.pending = null;
+        const key = `leader:${top.id}`;
+        if (confirmed(key, !top.burst && gap >= (P.distaccoMinimo || 0))) {
+          if (NOW - (pw.lastLeaderPost || 0) >= (P.pausaCambioTestaOre || 0) * H) {
+            ev.push({ kind: "leader", r: top, old, oldName: pw.leader.name });
+            pw.lastLeaderPost = NOW;
           }
-        } else pw.pending = null;
+          pw.leader = { id: top.id, name: top.name, score: top.score };
+          delete pw.watch[key];
+          holding.delete(key);
+        }
       } else {
-        pw.pending = null;
         pw.leader.score = top.score;
       }
-      // record di punteggio: esce solo la soglia più alta superata per la prima volta
-      const scoreHit = (P.sogliePunteggio || []).filter((s) => top.score >= s && (pw.record || 0) < s).pop();
-      if (scoreHit !== undefined) {
-        posts.push({
-          label: `record ${scoreHit}%: ${top.name}`,
-          link: site,
-          text: `🚀 <b>GTA 6 SU PC · NUOVO RECORD</b>\n\nPer la prima volta un port supera il ${scoreHit}% su PortWatch: <b>${esc(top.name)}</b> arriva al <b>${pct(top.score)}</b> (RT ${top.mode}), con ${num(top.fps)} fps di media.\nℹ️ Su PortWatch il 100% vuol dire grafica da console a 30 fps su un PC di fascia media.${footer}`,
-        });
+      // record di punteggio e di fps: esce solo la soglia più alta, una volta sola, e solo se resta vera
+      const scoreHit = best ? (P.sogliePunteggio || []).filter((t) => best.score >= t && !pw.done.score.includes(t)).pop() : undefined;
+      if (scoreHit !== undefined && confirmed(`score:${scoreHit}`, true)) {
+        ev.push({ kind: "score", r: best, t: scoreHit });
+        pw.done.score = Array.from(new Set(pw.done.score.concat(reached(P.sogliePunteggio, scoreHit))));
+        delete pw.watch[`score:${scoreHit}`];
+        holding.delete(`score:${scoreHit}`);
       }
-      pw.record = Math.max(pw.record || 0, top.score);
-      const fpsHit = (P.soglieFps || []).filter((s) => (fastest.fps || 0) >= s && (pw.fpsRecord || 0) < s).pop();
-      if (fpsHit !== undefined) {
-        posts.push({
-          label: `${fpsHit} fps: ${fastest.name}`,
-          link: site,
-          text: `⚡ <b>GTA 6 SU PC · ${fpsHit} FPS</b>\n\n<b>${esc(fastest.name)}</b> è il primo port a superare i ${fpsHit} fps di media nei test di PortWatch: <b>${num(fastest.fps)} fps</b> (RT ${fastest.mode}).\n${ref}${footer}`,
-        });
+      const fpsHit = fastest ? (P.soglieFps || []).filter((t) => (fastest.fps || 0) >= t && !pw.done.fps.includes(t)).pop() : undefined;
+      if (fpsHit !== undefined && confirmed(`fps:${fpsHit}`, true)) {
+        ev.push({ kind: "fps", r: fastest, t: fpsHit });
+        pw.done.fps = Array.from(new Set(pw.done.fps.concat(reached(P.soglieFps, fpsHit))));
+        delete pw.watch[`fps:${fpsHit}`];
+        holding.delete(`fps:${fpsHit}`);
       }
-      pw.fpsRecord = Math.max(pw.fpsRecord || 0, fastest.fps || 0);
     }
+    pw.record = Math.max(...(pw.done.score.length ? pw.done.score : [0]), 0);
+    pw.fpsRecord = Math.max(...(pw.done.fps.length ? pw.done.fps : [0]), 0);
   }
+  // un solo post per build, anche se nello stesso giro è primo, fa il record e supera una soglia di fps
+  for (const id of Array.from(new Set(ev.map((e) => e.r.id)))) {
+    const g = ev.filter((e) => e.r.id === id);
+    const r = g[0].r;
+    const L = g.find((e) => e.kind === "leader"), S = g.find((e) => e.kind === "score"), F = g.find((e) => e.kind === "fps");
+    const head = [L && "CAMBIO IN TESTA", S && (L || F ? `RECORD DEL ${S.t}%` : "NUOVO RECORD"), F && `${F.t} FPS`].filter(Boolean).join(" · ");
+    const lines = [];
+    if (L) {
+      const vs = L.old ? `davanti a ${esc(L.old.name)} (${pct(L.old.score)})` : `perché ${esc(L.oldName)}, che era primo, non è più in classifica`;
+      lines.push(`<b>${esc(r.name)}</b> è il nuovo primo nella classifica di PortWatch con il <b>${pct(r.score)}</b> (RT ${r.mode}), ${vs}.`);
+      if (S) lines.push(`È la prima volta che un port supera il ${S.t}%.`);
+    } else if (S) {
+      lines.push(`Per la prima volta un port supera il ${S.t}% su PortWatch: <b>${esc(r.name)}</b> arriva al <b>${pct(r.score)}</b> (RT ${r.mode}), con ${num(r.fps)} fps di media.`);
+    }
+    if (F) lines.push(L || S ? `È anche il primo port a superare i ${F.t} fps di media: <b>${num(r.fps)} fps</b>.` : `<b>${esc(r.name)}</b> è il primo port a superare i ${F.t} fps di media nei test di PortWatch: <b>${num(r.fps)} fps</b> (RT ${r.mode}).`);
+    if (L && !F) lines.push(`🎮 ${num(r.fps)} fps di media · 👥 ${r.testers} tester`);
+    if (S) lines.push("ℹ️ Su PortWatch il 100% vuol dire grafica da console a 30 fps su un PC di fascia media.");
+    if (F) lines.push(ref);
+    posts.push({
+      label: `${g.map((e) => (e.kind === "leader" ? "cambio in testa" : e.kind === "score" ? `record ${e.t}%` : `${e.t} fps`)).join(" + ")}: ${r.name}`,
+      link: site,
+      text: `${L ? "🏁" : S ? "🚀" : "⚡"} <b>GTA 6 SU PC · ${head}</b>\n\n${lines.join("\n")}${footer}`,
+    });
+  }
+  // quello che non è più vero da questo giro riparte da zero (se la classifica non è arrivata, aspetto)
+  if (ranking && ranking.length) for (const k of Object.keys(pw.watch)) if (!holding.has(k)) delete pw.watch[k];
+  out.watch = Object.entries(pw.watch).map(([k, w]) => `${k} (${Math.round((NOW - w.first) / 60000)} min, ${w.count} giri)`);
 
   // 2. le nuove versioni dei primi in classifica (release di GitHub)
   const V = P.versioni || {};
@@ -657,6 +694,7 @@ async function doPortWatch(state, dry) {
     const tops = ranking.slice(0, V.primi || 3);
     for (let i = 0; i < tops.length; i++) {
       const r = tops[i];
+      if (r.burst && !(pw.leader && pw.leader.id === r.id)) continue;
       if (!r.repo || !/^[\w.-]+\/[\w.-]+$/.test(r.repo)) continue;
       let rels;
       try {
@@ -768,7 +806,8 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   if (bad.length) lines.push(`- Non raggiunte: ${bad.map((s) => `${s.name} (${s.err})`).join(", ")}`);
   if (ytSent && ytSent.length) lines.push(`- 🎬 Video annunciati: ${ytSent.map((v) => v.title).join(" · ")}`);
   if (pw && pw.top) {
-    lines.push(`- 🏁 PortWatch (dati del ${pw.updated || "?"}): ${pw.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} (RT ${r.mode})`).join(" · ")}`);
+    lines.push(`- 🏁 PortWatch (dati del ${pw.updated || "?"}): ${pw.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} (RT ${r.mode})${r.burst ? " ⚠️ burst" : ""}`).join(" · ")}`);
+    if (pw.watch && pw.watch.length) lines.push(`- ⏳ PortWatch, da confermare: ${pw.watch.join(" · ")}`);
   }
   if (pw && pw.versions && pw.versions.length) lines.push(`- 🆕 Versioni dei primi in classifica: ${pw.versions.join(" · ")}`);
   if (pw && pw.events && pw.events.length) lines.push(`- PortWatch, ${dry ? "pubblicherebbe" : "pubblicati"}: ${pw.events.join(" · ")}`);

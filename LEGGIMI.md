@@ -17,7 +17,7 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
 - Al massimo **3 notizie per giro e 12 al giorno**, così il canale non diventa spam. I video YouTube non contano nel limite.
 - Dalle 23 alle 8 le notizie escono lo stesso, ma **senza suono di notifica**.
 - Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
-- PortWatch: al massimo 6 post al giorno. Le versioni di prova (pre, rc, beta) non escono; se un progetto esce più versioni tra un giro e l'altro, esce solo l'ultima. Un cambio in testa esce solo se il nuovo primo resta primo per due giri di fila (circa mezz'ora), così non escono post a ogni piccola oscillazione, e non più di uno ogni 3 ore. Gli articoli «New on PortWatch» (novità del sito) non escono.
+- PortWatch: al massimo 6 post al giorno. Le versioni di prova (pre, rc, beta) non escono; se un progetto esce più versioni tra un giro e l'altro, esce solo l'ultima. Un cambio in testa, un record di punteggio o di fps esce solo se resta vero per almeno un'ora (e 3 giri di fila), e mai se PortWatch segna quel build in «burst» (tante segnalazioni arrivate di colpo): la notte del 15-12 Project-Kovak era salito al 95,6% ed era sparito dopo 40 minuti. Se nello stesso giro un build diventa primo e fa anche un record, esce un post solo. Non più di un cambio in testa ogni 3 ore. Gli articoli «New on PortWatch» (novità del sito) non escono.
 
 Tutti questi numeri si cambiano in `impostazioni.js`.
 

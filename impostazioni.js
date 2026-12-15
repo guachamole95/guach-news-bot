@@ -25,6 +25,10 @@ module.exports = {
     soglieFps: [40, 50, 60],
     distaccoMinimo: 0.3,
     pausaCambioTestaOre: 3,
+    // Prima di annunciare un cambio in testa o un record, deve restare vero per almeno questi minuti e giri di fila.
+    // I build in «burst» (tante segnalazioni arrivate di colpo) non fanno mai scattare un annuncio.
+    confermaMinuti: 60,
+    confermaGiri: 3,
     massimoAlGiorno: 6,
     escludiNotizie: "^New on PortWatch",
     // Nuove versioni (release di GitHub) dei primi N della classifica. Le versioni di prova (pre, rc, beta) no.
