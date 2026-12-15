@@ -314,7 +314,8 @@ async function main() {
         }
         // una pagina web al posto del feed (di solito un blocco anti-bot) non conta come fonte letta
         if (!n && /^\s*(<!doctype html|<html)/i.test(text)) throw new Error("pagina web al posto del feed (forse un blocco anti-bot)");
-        status.push({ id: s.id, name: s.name, ok: true, n });
+        const newest = parsed.reduce((a, it) => Math.max(a, it.time || 0), 0);
+        status.push({ id: s.id, name: s.name, ok: true, n, newest });
       } catch (e) {
         status.push({ id: s.id, name: s.name, ok: false, err: String(e.message || e).slice(0, 80) });
       }
@@ -347,6 +348,14 @@ async function main() {
     // ricordo quando ho visto la prima volta solo gli articoli che possono finire nel canale (lo stato resta piccolo)
     if (it.role === "main" && it.tags.some((t) => wanted.has(t)) && !state.visti[it.id]) state.visti[it.id] = it.firstSeen;
     news.push(it);
+  }
+  if (dry) {
+    // in prova: quanto sono freschi i feed e cosa c'è di mod, port e hack nelle ultime 24 ore
+    log("\nFeed (articoli · il più recente):");
+    status.filter((x) => x.ok).forEach((x) => log(`  ${x.name}: ${x.n} · ${x.newest ? ((NOW - x.newest) / H).toFixed(1) + " ore fa" : "senza data"}`));
+    const day = items.filter((it) => NOW - it.time < 24 * H && (it.tags || []).some((t) => wanted.has(t)));
+    log(`\nMod, port e hack delle ultime 24 ore: ${day.length}`);
+    day.sort((a, b) => b.time - a.time).forEach((it) => log(`  ${((NOW - it.time) / H).toFixed(1)}h ${it.srcName} [${it.role}${it.hidden ? " · nascosta: " + it.hidden : ""}${it.low ? " · bassa" : ""}${state.visti[it.id] && state.visti[it.id] < NOW ? " · già vista" : ""}] ${it.title.slice(0, 90)}`));
   }
   const recent = news.filter((it) => NOW - it.time < 72 * H);
   const clusters = GN.cluster(recent);
