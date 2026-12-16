@@ -637,6 +637,15 @@ async function doPortWatch(state, dry) {
     const data = JSON.parse(await fetchText(P.dati));
     ranking = pwRanking(data);
     out.updated = data.updated || null;
+    if (dry) {
+      // in prova: com'è fatto il dato dei primi, per capire perché il sito li mostra o no
+      log(`PortWatch, chiavi del file: ${Object.keys(data).join(", ")}`);
+      for (const r of ranking.slice(0, 6)) {
+        const b = data.builds[r.id] || {};
+        const m = (b.modes || {})[r.mode] || {};
+        log(`  ${r.id}: status=${b.status} rt=${b.rt} burst=${b.burst} siteScore=${b.siteScore} chiavi=[${Object.keys(b).join(",")}] modo=${r.mode} [${Object.keys(m).join(",")}] need=${JSON.stringify(m.need)} testers=${m.testers} evidence=${m.withEvidence}`);
+      }
+    }
   } catch (e) {
     log(`PortWatch: classifica non raggiunta (${e.message}), riprovo al prossimo giro`);
   }
