@@ -644,15 +644,16 @@ async function doPortWatch(state, dry) {
         const tr = JSON.parse(await fetchText(P.sito + "data/tracker.json"));
         log(`PortWatch, tracker.json chiavi: ${Object.keys(tr).join(", ")}`);
         const flat = JSON.stringify(tr);
-        for (const k of ["flagged", "dmca", "nukedBuilds"]) log(`  tracker.${k}: ${JSON.stringify(tr[k]).slice(0, 1800)}`);
         const js = await fetchText(P.sito + "assets/js/lab-engine.js");
-        for (const name of ["modeCounts", "LAB_MIN_TESTERS", "flaggedMode", "isFlagged", "nuked"]) {
-          let i = js.indexOf(name), n = 0;
-          while (i >= 0 && n < 2) { log(`  lab-engine ${name}@${i}: ${js.slice(Math.max(0, i - 300), i + 900).replace(/\s+/g, " ")}`); i = js.indexOf(name, i + 900); n++; }
-        }
         const app = await fetchText(P.sito + "assets/js/app.js");
-        const j = app.indexOf("ranked = []");
-        log(`  app.js ranked: ${app.slice(Math.max(0, j - 1200), j + 600).replace(/\s+/g, " ")}`);
+        const show = (src, label, re) => { const m = re.exec(src); log(`  ${label}: ${m ? src.slice(m.index, m.index + 1400).replace(/\s+/g, " ") : "non trovato"}`); };
+        show(js, "modeCounts", /export (const|function) modeCounts/);
+        show(js, "isFlagged/flaggedMode", /export (const|function) (modeFlagged|flagged\w*|isFlagged\w*)/);
+        show(app, "state.lab =", /state\.lab\s*=/);
+        show(app, "lab filter", /\.filter\(\(b\) =>[^)]*(status|nuked|retired)/);
+
+        log(`  victory-bogdy modes.on.burst=${((data.builds["victory-bogdy"] || {}).modes || {}).on && data.builds["victory-bogdy"].modes.on.burst} larp-amd modes.on.burst=${(((data.builds["larp-amd"] || {}).modes || {}).on || {}).burst}`);
+        log(`  nuked: ${JSON.stringify((tr.nukedBuilds || []).filter((x) => /bogdy|larp/i.test(JSON.stringify(x))))}`);
       } catch (e) { log(`PortWatch, tracker non raggiunto: ${e.message}`); }
       for (const r of ranking.slice(0, 6)) {
         const b = data.builds[r.id] || {};
