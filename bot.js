@@ -57,6 +57,12 @@ function loadSources() {
 }
 
 // ------------------------------------------------------------------ rete
+/* Mezzanotte di oggi a Roma: i limiti «al giorno» contano da qui, come li conta Christian guardando il canale. */
+function romeMidnight(now) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  const offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(now / 1000) * 1000;
+  return Date.UTC(+p.year, +p.month - 1, +p.day) - offset;
+}
 function fixtureName(url) {
   const u = new URL(url);
   const n = (u.host + u.pathname).replace(/[^\w.-]+/g, "_").slice(0, 120);
@@ -465,9 +471,9 @@ async function main() {
   }
 
   // quante ne posso mandare
-  const sent24 = state.storie.filter((r) => r.inviato && NOW - r.t < 24 * H).length;
-  let quota = firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, Math.max(0, CFG.massimoAlGiorno - sent24));
-  log(`Notizie nuove da canale: ${fresh_.length} · già uscite nelle ultime 24 ore: ${sent24} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}`);
+  const sentToday = state.storie.filter((r) => r.inviato && r.t >= romeMidnight(NOW)).length;
+  let quota = firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, Math.max(0, CFG.massimoAlGiorno - sentToday));
+  log(`Notizie nuove da canale: ${fresh_.length} · già uscite oggi (da mezzanotte): ${sentToday} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}`);
 
   const sentNow = [];
   let failed = null;
@@ -814,8 +820,8 @@ async function doPortWatch(state, dry) {
   }
 
   // 4. pubblico, con un limite al giorno
-  pw.sent = (pw.sent || []).filter((t) => NOW - t < 24 * H);
-  let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.length);
+  pw.sent = (pw.sent || []).filter((t) => NOW - t < 48 * H);
+  let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.filter((t) => t >= romeMidnight(NOW)).length);
   if (dry && out.top) log("\nPortWatch, classifica che calcolo: " + out.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} RT ${r.mode} (${r.testers} tester, ${num(r.fps)} fps)`).join(" | "));
   const done_ = new Set();
   for (const msg of posts) {

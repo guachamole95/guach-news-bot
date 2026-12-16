@@ -53,7 +53,7 @@ module.exports = {
   // Le fonti che il bot NON legge (id presi da sources.js). Reddit blocca i server di GitHub.
   fontiEscluse: ["reddit"],
 
-  // Quante notizie al massimo: per ogni giro (ogni 15 minuti circa) e nelle ultime 24 ore.
+  // Quante notizie al massimo: per ogni giro (ogni 15 minuti circa) e al giorno (da mezzanotte, ora italiana).
   massimoPerGiro: 3,
   massimoAlGiorno: 12,
 
