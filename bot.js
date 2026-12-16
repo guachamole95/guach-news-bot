@@ -641,14 +641,21 @@ async function doPortWatch(state, dry) {
       // in prova: com'è fatto il dato dei primi, per capire perché il sito li mostra o no
       log(`PortWatch, chiavi del file: ${Object.keys(data).join(", ")}`);
       try {
-        const home = await fetchText(P.sito);
-        const refs = Array.from(new Set((home.match(/[\w./-]*\.json[\w?=&.-]*/g) || []))).slice(0, 30);
-        log(`PortWatch, file json citati nella home: ${refs.join(" ")}`);
-        const scripts = Array.from(new Set((home.match(/<script[^>]+src="[^"]+"/g) || []))).slice(0, 15);
-        log(`PortWatch, script: ${scripts.join(" ")}`);
-        const i = home.search(/The race/i);
-        log(`PortWatch, home (${home.length} car.), pezzo della gara: ${home.slice(Math.max(0, i), i + 1500).replace(/\s+/g, " ")}`);
-      } catch (e) { log(`PortWatch, home non raggiunta: ${e.message}`); }
+        const tr = JSON.parse(await fetchText(P.sito + "data/tracker.json"));
+        log(`PortWatch, tracker.json chiavi: ${Object.keys(tr).join(", ")}`);
+        const flat = JSON.stringify(tr);
+        for (const id of ["victory-bogdy", "larp-amd", "vodka", "revive", "victoryx", "gimmzy"]) {
+          const i = flat.toLowerCase().indexOf(`"${id}"`);
+          log(`  tracker ${id}: ${i < 0 ? "assente" : flat.slice(Math.max(0, i - 200), i + 700)}`);
+        }
+        for (const f of ["assets/js/app.js", "assets/js/lab-engine.js"]) {
+          const js = await fetchText(P.sito + f);
+          const hits = [];
+          const re = /(race|ranked|eligible|exclude|hidden|flag|fake|dmca|removed|banned|blocked|abuse)[^;\n]{0,160}/gi;
+          let m; while ((m = re.exec(js)) && hits.length < 40) hits.push(m[0].replace(/\s+/g, " "));
+          log(`  ${f} (${js.length} car.): ${hits.join(" ¦ ")}`);
+        }
+      } catch (e) { log(`PortWatch, tracker non raggiunto: ${e.message}`); }
       for (const r of ranking.slice(0, 6)) {
         const b = data.builds[r.id] || {};
         const m = (b.modes || {})[r.mode] || {};
