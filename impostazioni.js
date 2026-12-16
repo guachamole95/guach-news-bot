@@ -29,7 +29,7 @@ module.exports = {
     // I build in «burst» (tante segnalazioni arrivate di colpo) non fanno mai scattare un annuncio.
     confermaMinuti: 60,
     confermaGiri: 3,
-    massimoAlGiorno: 6,
+    massimoAlGiorno: 8,
     escludiNotizie: "^New on PortWatch",
     // Nuove versioni (release di GitHub) dei primi N della classifica. Le versioni di prova (pre, rc, beta) no.
     // etaOre: quando un progetto entra tra i primi, pubblico la sua ultima versione solo se è uscita da meno di queste ore.

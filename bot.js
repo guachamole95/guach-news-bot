@@ -762,7 +762,10 @@ async function doPortWatch(state, dry) {
       const info = releaseInfo(rel);
       const fps = r.fps ? `, ${num(r.fps)} fps di media` : "";
       const news = info.highlights.length ? `\n\nNovità:\n${info.highlights.map((x) => "• " + esc(x)).join("\n")}` : "";
+      const relId = rel.id, repo = r.repo;
       posts.push({
+        // se oggi non può uscire (limite del giorno o Telegram giù) la riprovo al prossimo giro, entro 48 ore
+        undo: () => { if (pw.rel[repo]) pw.rel[repo].ids = pw.rel[repo].ids.filter((x) => x !== relId); },
         label: `versione: ${r.name} ${rel.tag}`,
         link: site,
         text: `🆕 <b>GTA 6 SU PC · NUOVA VERSIONE</b>\n\n<b>${esc(info.title)}</b>\n\nÈ uscita la nuova versione di <b>${esc(r.name)}</b>, ${ordinal[i] || i + 1 + "°"} nella classifica di PortWatch (${pct(r.score)}, RT ${r.mode}${fps}).${news}${footer}`,
@@ -783,6 +786,7 @@ async function doPortWatch(state, dry) {
       if (first || NOW - it.time > 48 * H || (skip && skip.test(it.title))) continue;
       const desc = it.desc ? `\n\n${esc(shorten(it.desc, 300))}` : "";
       posts.push({
+        undo: () => { pw.news = (pw.news || []).filter((x) => x !== key); },
         label: `articolo: ${it.title}`,
         link: it.link || site,
         text: `📰 <b>GTA 6 SU PC · PORTWATCH</b>\n\n<b>${esc(it.title)}</b>${desc}\n\n🔗 <a href="${esc(it.link || site)}">PortWatch VI</a>`,
@@ -797,8 +801,9 @@ async function doPortWatch(state, dry) {
   pw.sent = (pw.sent || []).filter((t) => NOW - t < 24 * H);
   let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.length);
   if (dry && out.top) log("\nPortWatch, classifica che calcolo: " + out.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} RT ${r.mode} (${r.testers} tester, ${num(r.fps)} fps)`).join(" | "));
+  const done_ = new Set();
   for (const msg of posts) {
-    if (quota <= 0) { log(`PortWatch: limite del giorno raggiunto, salto: ${msg.label}`); continue; }
+    if (quota <= 0) { log(`PortWatch: limite del giorno raggiunto, rimando: ${msg.label}`); continue; }
     if (dry) {
       log("\n--- PUBBLICHEREI (PortWatch)\n" + msg.text.replace(/<[^>]+>/g, ""));
       out.events.push(msg.label);
@@ -811,15 +816,19 @@ async function doPortWatch(state, dry) {
       out.events.push(msg.label);
       pw.sent.push(NOW);
       quota--;
+      done_.add(msg);
       log(`  ✓ PortWatch: ${msg.label}`);
       await sleep(1500);
     } else if (res && res.error_code === 400 && !/chat not found|rights|administrator/i.test(res.description || "")) {
       log(`  ✗ Telegram ha rifiutato il post PortWatch (${explainTelegramError(res)})`);
+      done_.add(msg); // un post rifiutato non lo riprovo
     } else {
       out.failed = explainTelegramError(res);
       break;
     }
   }
+  // quello che non è uscito (limite del giorno, Telegram giù) torna in coda per il prossimo giro
+  if (!dry) for (const msg of posts) if (!done_.has(msg) && msg.undo) msg.undo();
   if (!dry) state.portwatch = pw;
   return out;
 }
