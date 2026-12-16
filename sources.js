@@ -54,6 +54,9 @@ const DEFAULT_SOURCES = [
   { id: "gh-atmosphere", name: "Atmosphère (Switch)", url: "https://github.com/Atmosphere-NX/Atmosphere/releases.atom", role: "radar" },
   { id: "gh-hekate", name: "hekate (Switch)", url: "https://github.com/CTCaer/hekate/releases.atom", role: "radar" },
   { id: "gh-shadps4", name: "shadPS4 (emulatore PS4)", url: "https://github.com/shadps4-emu/shadPS4/releases.atom", role: "radar" },
+  { id: "gh-y2jb", name: "Y2JB (PS5)", url: "https://github.com/Gezine/Y2JB/releases.atom", role: "radar" },
+  { id: "gh-luac0re", name: "Luac0re (PS5)", url: "https://github.com/Gezine/Luac0re/releases.atom", role: "radar" },
+  { id: "gh-relapse", name: "Relapse (PS5)", url: "https://github.com/ntfargo/Relapse-Exploit/releases.atom", role: "radar" },
 ];
 
 /* Parole che spostano una notizia in una sezione (si sommano a quella della fonte). */

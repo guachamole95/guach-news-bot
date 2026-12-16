@@ -261,7 +261,7 @@ async function sendPost(msg) {
     text: msg.text,
     parse_mode: "HTML",
     disable_notification: quietNow(),
-    link_preview_options: { url: msg.link, prefer_large_media: true },
+    link_preview_options: msg.link ? { url: msg.link, prefer_large_media: true } : { is_disabled: true },
   });
 }
 function explainTelegramError(j) {
@@ -308,10 +308,11 @@ async function main() {
   const scene = CFG.salvaScena ? new RegExp(CFG.salvaScena, "i") : null;
   const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) };
 
-  const sources = S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0 && (s.role !== "radar" || CFG.radarGitHub));
+  const allSources = S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0);
+  const sources = allSources.filter((s) => s.role !== "radar");
+  const radarSources = allSources.filter((s) => s.role === "radar");
   const status = [];
   const items = [];
-  const radar = [];
   let next = 0;
   const worker = async () => {
     while (next < sources.length) {
@@ -334,7 +335,7 @@ async function main() {
             if (/^(@\w|RT @|R to @)/i.test(body) || /^(@\w|RT @|R to @)/i.test(it.title)) continue;
             it.feedTitle = it.title; it.title = tweetTitle(it); it.isX = true;
           }
-          (s.role === "radar" ? radar : items).push(it);
+          items.push(it);
           n++;
         }
         // una pagina web al posto del feed (di solito un blocco anti-bot) non conta come fonte letta
@@ -512,8 +513,8 @@ async function main() {
     }
   }
 
-  // radar GitHub (spento di serie)
-  if (CFG.radarGitHub) await doRadar(radar, state, firstRun, dry);
+  // radar GitHub: nuove versioni dei progetti della scena, senza link
+  if (CFG.radarGitHub) await doRadar(radarSources, state, dry);
 
   if (!dry) {
     if (firstRun && !failed) state.creato = new Date(NOW).toISOString();
@@ -855,19 +856,89 @@ async function doPortWatch(state, dry) {
   return out;
 }
 
-async function doRadar(radar, state, firstRun, dry) {
-  const bySrc = {};
-  for (const it of radar) if (!bySrc[it.src] || bySrc[it.src].time < it.time) bySrc[it.src] = it;
-  for (const id of Object.keys(bySrc)) {
-    const it = bySrc[id];
-    const known = state.radar[id];
-    if (known === it.id) continue;
-    state.radar[id] = it.id;
-    if (firstRun || NOW - it.time > 48 * H) continue;
-    const msg = { text: `${SECTION_LABEL.radar}\n\n<b>${esc(it.srcName)}</b> · ${esc(it.title)}\n\n🔗 <a href="${esc(it.link)}">GitHub</a>`, link: it.link };
+/* Radar GitHub: quando un progetto della scena (etaHEN, GoldHEN, Atmosphère...) esce con una versione stabile nuova,
+   un post con nome, versione e novità prese dalle note. Niente link: il canale non porta ai download. */
+const RADAR_NO = /https?:\/\/|www\.|\.(zip|7z|rar|bin|elf|pkg|nro|nsp|xci|lua|js)\b|download|mirror|discord|donat|ko-?fi|patreon|paypal/i;
+function radarFirmware(rel) {
+  const text = GN.decodeEntities(rel.html.replace(/<\/(li|p|h\d|div)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " "));
+  const rows = text.split(/\n+|(?<=[.!?])\s+(?=[A-Z])/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const row = rows.find((x) => /firmware|\b(o?fw|hos|sysver)\b|system (software|version)/i.test(x) && /\d+\.\d+/.test(x) && !RADAR_NO.test(x));
+  return row ? shorten(row, 110) : null;
+}
+function radarPost(src, rel) {
+  const info = releaseInfo(rel);
+  const short = src.name.replace(/\s*\(.*\)\s*$/, "");
+  let title = info.title;
+  if (title.toLowerCase().indexOf(short.toLowerCase()) < 0 && title.length < 25) title = `${short} ${title}`;
+  let hl = info.highlights.filter((x) => !RADAR_NO.test(x));
+  const fw = radarFirmware(rel);
+  if (fw && !hl.some((x) => x.slice(0, 40) === fw.slice(0, 40))) hl = [fw].concat(hl);
+  hl = hl.slice(0, 3);
+  const news = hl.length ? `\n\nNovità:\n${hl.map((x) => "• " + esc(x)).join("\n")}` : "";
+  return { text: `${SECTION_LABEL.radar} · <b>${esc(src.name)}</b>\n\n<b>${esc(title)}</b>${news}`, link: null, label: `${short} ${rel.tag}` };
+}
+async function doRadar(list, state, dry) {
+  const R = CFG.radar || {};
+  if (dry) {
+    // TEMPORANEO: cerco i progetti della scena su GitHub per scegliere la lista
+    for (const q of ["user:Gezine", "ps5 jailbreak", "ps5 exploit", "ps5 payload", "kstuff", "ps5 redis", "switch 2 homebrew", "switch 2 exploit", "ps4 jailbreak", "ps5 hen"]) {
+      try {
+        const j = JSON.parse(await fetchText("https://api.github.com/search/repositories?q=" + encodeURIComponent(q) + "&sort=updated&per_page=30"));
+        log(`\nCERCA «${q}»: ` + (j.items || []).filter((r) => r.stargazers_count >= 20 || q.startsWith("user:")).map((r) => `${r.full_name} (${r.stargazers_count}★, ${String(r.pushed_at).slice(0, 10)})`).join(" | "));
+      } catch (e) { log(`CERCA «${q}»: ${e.message}`); }
+      await sleep(7000);
+    }
+  }
+  // vecchio formato (un id per progetto, dal radar spento): riparto da zero, senza pubblicare l'arretrato
+  const rs = state.radar && state.radar.progetti ? state.radar : { progetti: {}, inviati: [] };
+  state.radar = rs;
+  rs.inviati = (rs.inviati || []).filter((t) => NOW - t < 48 * H);
+  let quota = Math.max(0, (R.massimoAlGiorno || 4) - rs.inviati.filter((t) => t >= romeMidnight(NOW)).length);
+  const lines = [];
+  const posts = [];
+  for (const s of list) {
+    let rels;
+    try {
+      rels = parseReleases(await fetchText(s.url));
+    } catch (e) {
+      lines.push(`${s.name}: non raggiunto (${e.message})`);
+      continue;
+    }
+    const known = rs.progetti[s.id];
+    const seen = new Set(known ? known.ids : []);
+    const stable = rels.filter((x) => !seen.has(x.id) && !PRERELEASE.test(x.tag) && !PRERELEASE.test(x.title));
+    // un progetto appena aggiunto: esce solo una versione uscita da poco; uno già seguito: ogni versione nuova, entro 48 ore
+    const maxAge = (known ? R.finestraOre || 48 : R.etaOre || 6) * H;
+    const rel = stable.find((x) => NOW - x.time <= maxAge);
+    const last = rels[0];
+    lines.push(`${s.name}: ${last ? `${last.tag}, ${((NOW - last.time) / H / 24).toFixed(1)} giorni fa` : "nessuna versione"}${rel ? ` → NUOVA ${rel.tag}` : ""}`);
+    rs.progetti[s.id] = { ids: rels.map((x) => x.id).concat(known ? known.ids : []).filter((x, k, a) => a.indexOf(x) === k).slice(0, 15), visto: NOW };
+    if (!rel) continue;
+    // la stessa versione già uscita come notizia di una testata: non la ripeto
+    const short = s.name.replace(/\s*\(.*\)\s*$/, "").toLowerCase();
+    const ver = rel.tag.replace(/^v/i, "").toLowerCase();
+    if (state.storie.some((r) => r.inviato && NOW - r.t < 48 * H && String(r.titolo).toLowerCase().includes(short) && String(r.titolo).toLowerCase().includes(ver))) {
+      lines.push(`  (${s.name} ${rel.tag} già uscita come notizia)`);
+      continue;
+    }
+    const id = s.id, relId = rel.id;
+    posts.push(Object.assign(radarPost(s, rel), { undo: () => { rs.progetti[id].ids = rs.progetti[id].ids.filter((x) => x !== relId); } }));
+  }
+  for (const k of Object.keys(rs.progetti)) if (!list.some((s) => s.id === k)) delete rs.progetti[k];
+  log("\nRadar GitHub:\n  " + lines.join("\n  "));
+  for (const msg of posts) {
     if (dry) { log("\n--- PUBBLICHEREI (radar)\n" + msg.text.replace(/<[^>]+>/g, "")); continue; }
+    if (quota <= 0) { log(`  radar: limite del giorno raggiunto, rimando ${msg.label}`); msg.undo(); continue; }
     const res = await sendPost(msg);
-    if (!res || !res.ok) log(`  ✗ radar ${it.srcName}: ${explainTelegramError(res)}`);
+    if (res && res.ok) {
+      quota--;
+      rs.inviati.push(NOW);
+      log(`  ✓ radar: ${msg.label}`);
+    } else {
+      log(`  ✗ radar ${msg.label}: ${explainTelegramError(res || {})}`);
+      // un post che Telegram rifiuta (400) non lo riprovo all'infinito; se Telegram è giù sì
+      if (!res || res.error_code !== 400) msg.undo();
+    }
     await sleep(1500);
   }
 }

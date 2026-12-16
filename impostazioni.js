@@ -66,9 +66,12 @@ module.exports = {
   // Di notte le notizie escono lo stesso, ma senza suono di notifica (ora italiana).
   notteSilenziosa: { da: 23, a: 8 },
 
-  // Nuove versioni dei progetti della scena su GitHub (kaiHEN, etaHEN, GoldHEN...). Spento: sono tante e spesso
-  // le testate della scena ne danno già la notizia. Per accenderlo: true.
-  radarGitHub: false,
+  // Nuove versioni dei progetti della scena su GitHub (kaiHEN, etaHEN, GoldHEN, Y2JB...): nome, versione e novità,
+  // SENZA link (il canale non porta ai download). Solo versioni stabili: niente beta, rc, nightly. Al massimo
+  // massimoAlGiorno post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di etaOre.
+  // La lista dei progetti è in sources.js (role: "radar"). Per spegnerlo: false.
+  radarGitHub: true,
+  radar: { massimoAlGiorno: 4, etaOre: 6, finestraOre: 48 },
 
   // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).
   escludiTitoli: "\\b(ai|reddit|subreddit|discord|twitch|forum|server) mods?\\b|\\breviews?\\b|round ?up|hands-on|\\bpreview\\b|\\binterview\\b|\\btrailer\\b|\\bsale\\b|plenty of ports|(mini ?pcs?|laptops?|motherboards?|monitors?|docks?|hubs?|routers?|cases?|handhelds?).{0,60}\\bports\\b|\\bports\\b.{0,30}(usb|hdmi|thunderbolt|displayport|ethernet)|\\bdump(ed|s)? (him|her|them|by)\\b|\\bdumped from\\b|\\bdump(ed|s)? (the|his|her|their) (band|group|singer|partner|girlfriend|boyfriend|wife|husband)\\b|\\bexploit(s|ed|ing)?\\b.{0,30}\\b(moderation|reporting|report system|refunds?|matchmaking|leaderboards?|achievements?|loophole|economy)\\b|\\bemulation (handhelds?|consoles?|devices?)\\b",
