@@ -640,6 +640,15 @@ async function doPortWatch(state, dry) {
     if (dry) {
       // in prova: com'è fatto il dato dei primi, per capire perché il sito li mostra o no
       log(`PortWatch, chiavi del file: ${Object.keys(data).join(", ")}`);
+      try {
+        const home = await fetchText(P.sito);
+        const refs = Array.from(new Set((home.match(/[\w./-]*\.json[\w?=&.-]*/g) || []))).slice(0, 30);
+        log(`PortWatch, file json citati nella home: ${refs.join(" ")}`);
+        const scripts = Array.from(new Set((home.match(/<script[^>]+src="[^"]+"/g) || []))).slice(0, 15);
+        log(`PortWatch, script: ${scripts.join(" ")}`);
+        const i = home.search(/The race/i);
+        log(`PortWatch, home (${home.length} car.), pezzo della gara: ${home.slice(Math.max(0, i), i + 1500).replace(/\s+/g, " ")}`);
+      } catch (e) { log(`PortWatch, home non raggiunta: ${e.message}`); }
       for (const r of ranking.slice(0, 6)) {
         const b = data.builds[r.id] || {};
         const m = (b.modes || {})[r.mode] || {};
