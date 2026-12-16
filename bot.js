@@ -649,7 +649,8 @@ async function doPortWatch(state, dry) {
         const show = (src, label, re) => { const m = re.exec(src); log(`  ${label}: ${m ? src.slice(m.index, m.index + 1400).replace(/\s+/g, " ") : "non trovato"}`); };
         show(js, "modeCounts", /export (const|function) modeCounts/);
         show(js, "isFlagged/flaggedMode", /export (const|function) (modeFlagged|flagged\w*|isFlagged\w*)/);
-        show(app, "state.lab =", /state\.lab\s*=/);
+        show(app, "labBuilds", /function labBuilds/);
+        show(app, "c =", /const c = [^;]{0,80}community/);
         show(app, "lab filter", /\.filter\(\(b\) =>[^)]*(status|nuked|retired)/);
 
         log(`  victory-bogdy modes.on.burst=${((data.builds["victory-bogdy"] || {}).modes || {}).on && data.builds["victory-bogdy"].modes.on.burst} larp-amd modes.on.burst=${(((data.builds["larp-amd"] || {}).modes || {}).on || {}).burst}`);
