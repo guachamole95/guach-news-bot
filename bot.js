@@ -644,17 +644,15 @@ async function doPortWatch(state, dry) {
         const tr = JSON.parse(await fetchText(P.sito + "data/tracker.json"));
         log(`PortWatch, tracker.json chiavi: ${Object.keys(tr).join(", ")}`);
         const flat = JSON.stringify(tr);
-        for (const id of ["victory-bogdy", "larp-amd", "vodka", "revive", "victoryx", "gimmzy"]) {
-          const i = flat.toLowerCase().indexOf(`"${id}"`);
-          log(`  tracker ${id}: ${i < 0 ? "assente" : flat.slice(Math.max(0, i - 200), i + 700)}`);
+        for (const k of ["flagged", "dmca", "nukedBuilds"]) log(`  tracker.${k}: ${JSON.stringify(tr[k]).slice(0, 1800)}`);
+        const js = await fetchText(P.sito + "assets/js/lab-engine.js");
+        for (const name of ["modeCounts", "LAB_MIN_TESTERS", "flaggedMode", "isFlagged", "nuked"]) {
+          let i = js.indexOf(name), n = 0;
+          while (i >= 0 && n < 2) { log(`  lab-engine ${name}@${i}: ${js.slice(Math.max(0, i - 300), i + 900).replace(/\s+/g, " ")}`); i = js.indexOf(name, i + 900); n++; }
         }
-        for (const f of ["assets/js/app.js", "assets/js/lab-engine.js"]) {
-          const js = await fetchText(P.sito + f);
-          const hits = [];
-          const re = /(race|ranked|eligible|exclude|hidden|flag|fake|dmca|removed|banned|blocked|abuse)[^;\n]{0,160}/gi;
-          let m; while ((m = re.exec(js)) && hits.length < 40) hits.push(m[0].replace(/\s+/g, " "));
-          log(`  ${f} (${js.length} car.): ${hits.join(" ¦ ")}`);
-        }
+        const app = await fetchText(P.sito + "assets/js/app.js");
+        const j = app.indexOf("ranked = []");
+        log(`  app.js ranked: ${app.slice(Math.max(0, j - 1200), j + 600).replace(/\s+/g, " ")}`);
       } catch (e) { log(`PortWatch, tracker non raggiunto: ${e.message}`); }
       for (const r of ranking.slice(0, 6)) {
         const b = data.builds[r.id] || {};
