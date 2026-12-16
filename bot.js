@@ -649,7 +649,11 @@ async function doPortWatch(state, dry) {
         const show = (src, label, re) => { const m = re.exec(src); log(`  ${label}: ${m ? src.slice(m.index, m.index + 1400).replace(/\s+/g, " ") : "non trovato"}`); };
         show(js, "modeCounts", /export (const|function) modeCounts/);
         show(js, "isFlagged/flaggedMode", /export (const|function) (modeFlagged|flagged\w*|isFlagged\w*)/);
-        show(app, "labBuilds", /function labBuilds/);
+        show(js, "modeMissing", /export (const|function) modeMissing/);
+        show(app, "renderRace", /function renderRace/);
+        const fl = JSON.stringify(tr.flagged || []);
+        log(`  in flagged: bogdy=${/bogdy/i.test(fl)} larp-amd=${/larp-amd/i.test(fl)} larp-xmem=${/larp-xmem/i.test(fl)} vodka=${/skuza/i.test(fl)}`);
+        for (const id of ["victory-bogdy", "larp-amd", "larp-xmem", "vodka"]) { const b = data.builds[id] || {}; const m = (b.modes || {}).on || {}; log(`  ${id} on: lab=${JSON.stringify(m.lab)} gta=${JSON.stringify(m.gta)} fps=${m.fps} render=${m.render}`); }
         show(app, "c =", /const c = [^;]{0,80}community/);
         show(app, "lab filter", /\.filter\(\(b\) =>[^)]*(status|nuked|retired)/);
 
