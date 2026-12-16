@@ -45,18 +45,17 @@ const DEFAULT_SOURCES = [
   // Reddit: una sola richiesta per cinque subreddit (con cinque richieste separate Reddit blocca)
   { id: "reddit", name: "Reddit", url: "https://www.reddit.com/r/pcgaming+Games+GamingLeaksAndRumours+hardware+emulation/.rss?limit=100", role: "spy" },
 
-  // ---- Radar GitHub: nuove versioni dei progetti della scena
+  // ---- Radar GitHub: nuove versioni stabili dei progetti della scena (post senza link). Y2JB è archiviato (niente
+  // versioni nuove), Relapse non pubblica versioni; ShadowMountPlus esce solo in beta.
   { id: "gh-kaihen", name: "kaiHEN (Switch 2)", url: "https://github.com/ouncebrew/kaihen/releases.atom", role: "radar" },
   { id: "gh-kstuffng", name: "Kstuff-ng (PS5)", url: "https://github.com/EchoStretch/kstuff-ng/releases.atom", role: "radar" },
+  { id: "gh-kstufflite", name: "Kstuff-lite (PS5)", url: "https://github.com/EchoStretch/kstuff-lite/releases.atom", role: "radar" },
   { id: "gh-etahen", name: "etaHEN (PS5)", url: "https://github.com/etaHEN/etaHEN/releases.atom", role: "radar" },
-  { id: "gh-shadowmount", name: "ShadowMountPlus (PS5)", url: "https://github.com/drakmor/ShadowMountPlus/releases.atom", role: "radar" },
   { id: "gh-goldhen", name: "GoldHEN (PS4)", url: "https://github.com/GoldHEN/GoldHEN/releases.atom", role: "radar" },
   { id: "gh-atmosphere", name: "Atmosphère (Switch)", url: "https://github.com/Atmosphere-NX/Atmosphere/releases.atom", role: "radar" },
   { id: "gh-hekate", name: "hekate (Switch)", url: "https://github.com/CTCaer/hekate/releases.atom", role: "radar" },
   { id: "gh-shadps4", name: "shadPS4 (emulatore PS4)", url: "https://github.com/shadps4-emu/shadPS4/releases.atom", role: "radar" },
-  { id: "gh-y2jb", name: "Y2JB (PS5)", url: "https://github.com/Gezine/Y2JB/releases.atom", role: "radar" },
   { id: "gh-luac0re", name: "Luac0re (PS5)", url: "https://github.com/Gezine/Luac0re/releases.atom", role: "radar" },
-  { id: "gh-relapse", name: "Relapse (PS5)", url: "https://github.com/ntfargo/Relapse-Exploit/releases.atom", role: "radar" },
 ];
 
 /* Parole che spostano una notizia in una sezione (si sommano a quella della fonte). */

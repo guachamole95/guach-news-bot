@@ -616,7 +616,7 @@ function parseReleases(xml) {
   }
   return out.sort((a, b) => b.time - a.time);
 }
-const PRERELEASE = /(^|[\s._/-])(pre|rc|beta|alpha|nightly|dev|test|draft|canary)([\s._\d-]|$)/i;
+const PRERELEASE = /(^|[\s._/\d-])(pre|rc|beta|alpha|nightly|dev|test|draft|canary)([\s._\d-]|$)/i;
 /* Titolo da mostrare e le 3 novità principali (i titoletti delle note, o i primi punti se mancano). */
 function releaseInfo(rel) {
   const clean = (x) => GN.decodeEntities(String(x).replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
@@ -879,16 +879,6 @@ function radarPost(src, rel) {
 }
 async function doRadar(list, state, dry) {
   const R = CFG.radar || {};
-  if (dry) {
-    // TEMPORANEO: cerco i progetti della scena su GitHub per scegliere la lista
-    for (const q of ["user:Gezine", "ps5 jailbreak", "ps5 exploit", "ps5 payload", "kstuff", "ps5 redis", "switch 2 homebrew", "switch 2 exploit", "ps4 jailbreak", "ps5 hen"]) {
-      try {
-        const j = JSON.parse(await fetchText("https://api.github.com/search/repositories?q=" + encodeURIComponent(q) + "&sort=updated&per_page=30"));
-        log(`\nCERCA «${q}»: ` + (j.items || []).filter((r) => r.stargazers_count >= 20 || q.startsWith("user:")).map((r) => `${r.full_name} (${r.stargazers_count}★, ${String(r.pushed_at).slice(0, 10)})`).join(" | "));
-      } catch (e) { log(`CERCA «${q}»: ${e.message}`); }
-      await sleep(7000);
-    }
-  }
   // vecchio formato (un id per progetto, dal radar spento): riparto da zero, senza pubblicare l'arretrato
   const rs = state.radar && state.radar.progetti ? state.radar : { progetti: {}, inviati: [] };
   state.radar = rs;
