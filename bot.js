@@ -561,23 +561,30 @@ async function doYouTube(state, firstRun, dry) {
 // ------------------------------------------------------------------ PortWatch VI (GTA 6 su PC)
 /* La classifica come sul sito: per ogni build conta il modo (RT on o off) col punteggio più alto, purché abbia almeno
    25 tester e tutte le misure (need a zero). I build ritirati o sospesi non contano. */
-function pwRanking(data) {
-  const builds = Object.entries((data && data.builds) || {});
-  const hasRanked = builds.some(([, b]) => b && b.status === "ranked");
+/* La gara come la mostra il sito di PortWatch (labBuilds, modeView e modeCounts in app.js e lab-engine.js, 16-12-2026):
+   solo build «testing» non tolti da GitHub (tracker.json nukedBuilds), solo ray tracing attivo, almeno 25 tester, ogni
+   parte del punteggio misurata e niente «under review» (burst: troppe segnalazioni da account nuovi). */
+function pwRanking(data, nuked, modes) {
+  const has = (v) => v != null && v !== "" && Number.isFinite(+v);
+  const PARTS = { perf: ["fps"], render: ["render"], memory: ["vramGb", "ramGb"] };
   const out = [];
-  for (const [id, b] of builds) {
-    if (!b) continue;
-    const st = String(b.status || "");
-    if (hasRanked ? st !== "ranked" : /retired|held|removed|gone|dmca|banned|hidden|archived/i.test(st)) continue;
+  for (const [id, b] of Object.entries((data && data.builds) || {})) {
+    if (!b || (b.status || "testing") !== "testing" || (nuked && nuked.has(id))) continue;
     let best = null;
-    for (const [mode, m] of Object.entries(b.modes || {})) {
-      if (!m || typeof m.score !== "number" || (m.testers || 0) < 25) continue;
-      if (Object.values(m.need || {}).some((v) => typeof v === "number" && v > 0)) continue;
-      if (!best || m.score > best.score) best = { mode, score: m.score, fps: m.fps || 0, testers: m.testers, burst: m.burst === true || b.burst === true };
+    for (const mode of modes || ["on"]) {
+      const m = (b.modes || {})[mode] || (b.rt === mode ? b : null);
+      if (!m) continue;
+      const testers = (b.rt === mode ? (m.testers != null ? m.testers : b.testers) : m.testers) || 0;
+      const score = m.lab && typeof m.lab.score === "number" ? m.lab.score : m.score;
+      if (typeof score !== "number" || testers < 25) continue;
+      if (m.lab && m.lab.playable && Object.keys(PARTS).some((k) => !(PARTS[k].some((f) => has((m.gta || {})[f])) || (m.need || {})[k] === 0))) continue;
+      if (m.burst === true) continue;
+      const fps = has(m.fps) ? +m.fps : has((m.gta || {}).fps) ? +m.gta.fps : 0;
+      if (!best || score > best.score) best = { mode, score, fps, testers, burst: false };
     }
     if (best) out.push(Object.assign({ id, name: b.name || id, repo: b.repo || null }, best));
   }
-  out.sort((a, b) => b.score - a.score);
+  out.sort((a, b) => b.score - a.score || b.testers - a.testers);
   return out;
 }
 
@@ -634,38 +641,16 @@ async function doPortWatch(state, dry) {
   // 1. la classifica
   let ranking = null;
   try {
-    const data = JSON.parse(await fetchText(P.dati));
-    ranking = pwRanking(data);
-    out.updated = data.updated || null;
-    if (dry) {
-      // in prova: com'è fatto il dato dei primi, per capire perché il sito li mostra o no
-      log(`PortWatch, chiavi del file: ${Object.keys(data).join(", ")}`);
-      try {
-        const tr = JSON.parse(await fetchText(P.sito + "data/tracker.json"));
-        log(`PortWatch, tracker.json chiavi: ${Object.keys(tr).join(", ")}`);
-        const flat = JSON.stringify(tr);
-        const js = await fetchText(P.sito + "assets/js/lab-engine.js");
-        const app = await fetchText(P.sito + "assets/js/app.js");
-        const show = (src, label, re) => { const m = re.exec(src); log(`  ${label}: ${m ? src.slice(m.index, m.index + 1400).replace(/\s+/g, " ") : "non trovato"}`); };
-        show(js, "modeCounts", /export (const|function) modeCounts/);
-        show(js, "isFlagged/flaggedMode", /export (const|function) (modeFlagged|flagged\w*|isFlagged\w*)/);
-        show(js, "modeMissing", /export (const|function) modeMissing/);
-        show(app, "renderRace", /function renderRace/);
-        const fl = JSON.stringify(tr.flagged || []);
-        log(`  in flagged: bogdy=${/bogdy/i.test(fl)} larp-amd=${/larp-amd/i.test(fl)} larp-xmem=${/larp-xmem/i.test(fl)} vodka=${/skuza/i.test(fl)}`);
-        for (const id of ["victory-bogdy", "larp-amd", "larp-xmem", "vodka"]) { const b = data.builds[id] || {}; const m = (b.modes || {}).on || {}; log(`  ${id} on: lab=${JSON.stringify(m.lab)} gta=${JSON.stringify(m.gta)} fps=${m.fps} render=${m.render}`); }
-        show(app, "c =", /const c = [^;]{0,80}community/);
-        show(app, "lab filter", /\.filter\(\(b\) =>[^)]*(status|nuked|retired)/);
-
-        log(`  victory-bogdy modes.on.burst=${((data.builds["victory-bogdy"] || {}).modes || {}).on && data.builds["victory-bogdy"].modes.on.burst} larp-amd modes.on.burst=${(((data.builds["larp-amd"] || {}).modes || {}).on || {}).burst}`);
-        log(`  nuked: ${JSON.stringify((tr.nukedBuilds || []).filter((x) => /bogdy|larp/i.test(JSON.stringify(x))))}`);
-      } catch (e) { log(`PortWatch, tracker non raggiunto: ${e.message}`); }
-      for (const r of ranking.slice(0, 6)) {
-        const b = data.builds[r.id] || {};
-        const m = (b.modes || {})[r.mode] || {};
-        log(`  ${r.id}: status=${b.status} rt=${b.rt} burst=${b.burst} siteScore=${b.siteScore} chiavi=[${Object.keys(b).join(",")}] modo=${r.mode} [${Object.keys(m).join(",")}] need=${JSON.stringify(m.need)} testers=${m.testers} evidence=${m.withEvidence}`);
-      }
+    const data = JSON.parse(await fetchText(P.dati + (P.dati.includes("?") ? "&" : "?") + "t=" + NOW));
+    let nuked = new Set();
+    try {
+      const tr = JSON.parse(await fetchText(P.tracker + (P.tracker.includes("?") ? "&" : "?") + "t=" + NOW));
+      nuked = new Set((tr.nukedBuilds || []).map((n) => n.lab).filter(Boolean));
+    } catch (e) {
+      log(`PortWatch: tracker.json non raggiunto (${e.message}), uso solo la classifica`);
     }
+    ranking = pwRanking(data, nuked, P.modi);
+    out.updated = data.updated || null;
   } catch (e) {
     log(`PortWatch: classifica non raggiunta (${e.message}), riprovo al prossimo giro`);
   }
@@ -691,9 +676,11 @@ async function doPortWatch(state, dry) {
     const best = clean[0] || null;
     const fastest = clean.reduce((a, b) => (!a || (b.fps || 0) > (a.fps || 0) ? b : a), null);
     const reached = (list, v) => (list || []).filter((t) => v >= t);
-    if (first || !pw.leader || !pw.done) {
-      // al primo giro (o dopo l'aggiornamento) mi segno com'è la classifica e basta, senza pubblicare
-      if (first || !pw.leader) pw.leader = { id: top.id, name: top.name, score: top.score };
+    if (first || !pw.leader || !pw.done || pw.v !== 2) {
+      // al primo giro (o dopo un cambio di regole: dal 16-12 la gara conta solo il ray tracing attivo) mi segno
+      // com'è la classifica e basta, senza pubblicare
+      if (first || !pw.leader || pw.v !== 2) pw.leader = { id: top.id, name: top.name, score: top.score };
+      pw.v = 2;
       pw.done = { score: reached(P.sogliePunteggio, best ? best.score : 0), fps: reached(P.soglieFps, fastest ? fastest.fps || 0 : 0) };
       pw.pending = null;
       pw.watch = {};

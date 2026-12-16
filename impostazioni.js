@@ -19,6 +19,9 @@ module.exports = {
   portwatch: {
     attivo: true,
     dati: "https://portwatch-vi.xyz/data/community.json",
+    tracker: "https://portwatch-vi.xyz/data/tracker.json",
+    // Dal 16-12-2026 la gara di PortWatch conta solo il ray tracing attivo.
+    modi: ["on"],
     feed: "https://portwatch-vi.xyz/news/feed.xml",
     sito: "https://portwatch-vi.xyz/",
     sogliePunteggio: [95, 100],
