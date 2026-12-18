@@ -41,6 +41,13 @@ module.exports = {
 
   // Sezioni di Guach News che finiscono nel canale.
   sezioni: ["hack", "modport"],
+
+  // Dal 18-12-2026, per ora: nel canale escono solo le notizie sui port di GTA (il titolo deve parlare di GTA E di un
+  // port). PortWatch e i video YouTube escono come prima. Per tornare a tutte le notizie di hack e mod: soloTitoli: [].
+  soloTitoli: [
+    "\\bgta\\b|grand theft auto",
+    "\\bports?\\b|\\bported\\b|\\bporting\\b|portwatch|recomp|decomp|emulat|leonida|\\bplayable\\b|\\bruns? on\\b|\\brunning on\\b|\\bboots?\\b",
+  ],
   // Le testate «spia» (IGN, Kotaku, GamesRadar, Wccftech, Push Square, Ars Technica...) in Guach News servono solo a
   // capire quanto è diffusa una notizia. Nel canale possono anche pubblicarla, ma solo per mod, port, hack e scena
   // e solo se uscita da meno di etaMassimaOre (il 15-12 i siti della scena erano fermi e il bot non trovava niente).
@@ -70,7 +77,7 @@ module.exports = {
   // SENZA link (il canale non porta ai download). Solo versioni stabili: niente beta, rc, nightly. Al massimo
   // massimoAlGiorno post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di etaOre.
   // La lista dei progetti è in sources.js (role: "radar"). Per spegnerlo: false.
-  radarGitHub: true,
+  radarGitHub: false, // spento il 18-12-2026: per ora nel canale solo i port di GTA
   radar: { massimoAlGiorno: 4, etaOre: 6, finestraOre: 48 },
 
   // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).

@@ -306,7 +306,9 @@ async function main() {
   const excludeTitles = new RegExp(CFG.escludiTitoli, "i");
   const attacks = CFG.escludiAttacchi ? new RegExp(CFG.escludiAttacchi, "i") : null;
   const scene = CFG.salvaScena ? new RegExp(CFG.salvaScena, "i") : null;
-  const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) };
+  // soloTitoli: se c'è, nel canale escono solo i titoli che rispondono a TUTTE le regole della lista
+  const only = (CFG.soloTitoli || []).map((r) => new RegExp(r, "i"));
+  const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) || only.some((r) => !r.test(t)) };
 
   const allSources = S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0);
   const sources = allSources.filter((s) => s.role !== "radar");
