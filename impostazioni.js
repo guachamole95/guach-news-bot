@@ -45,7 +45,7 @@ module.exports = {
   // Dal 18-12-2026, per ora: nel canale escono solo le notizie sui port di GTA (il titolo deve parlare di GTA E di un
   // port). PortWatch e i video YouTube escono come prima. Per tornare a tutte le notizie di hack e mod: soloTitoli: [].
   soloTitoli: [
-    "\\bgta\\b|grand theft auto",
+    "\\bgta|grand theft auto",
     "\\bports?\\b|\\bported\\b|\\bporting\\b|portwatch|recomp|decomp|emulat|leonida|\\bplayable\\b|\\bruns? on\\b|\\brunning on\\b|\\bboots?\\b",
   ],
   // Le testate «spia» (IGN, Kotaku, GamesRadar, Wccftech, Push Square, Ars Technica...) in Guach News servono solo a

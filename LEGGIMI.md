@@ -14,6 +14,7 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
 - Solo le sezioni **Hack & Scena** e **Mod & Port**, solo dalle testate principali di Guach News, solo notizie uscite da meno di 12 ore.
 - Se più testate danno la stessa notizia esce una volta sola, e sotto c'è scritto quante ne parlano.
 - **Niente link per scaricare** giochi, ROM o repack. Se il link della notizia, o un link dentro un post di Pirat_Nation, porta a un sito di download, la notizia non esce. La notizia *sulla* scena passa, il download no.
+- **Dal 18-12-2026, per ora: solo i port di GTA.** Delle notizie escono solo quelle col titolo che parla di GTA e di un port (soloTitoli in impostazioni.js; per tornare a tutto: soloTitoli: []). Il radar GitHub è spento. PortWatch e i video YouTube escono come prima.
 - Al massimo **3 notizie per giro e 12 al giorno** (contate da mezzanotte, ora italiana), così il canale non diventa spam. I video YouTube non contano nel limite.
 - Dalle 23 alle 8 le notizie escono lo stesso, ma **senza suono di notifica**.
 - Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
