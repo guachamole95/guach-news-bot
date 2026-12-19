@@ -5,6 +5,16 @@ module.exports = {
   // Canale dove pubblicare (il bot deve esserne admin con il permesso "Post Messages").
   canale: "@guachamole95",
 
+  // Dal 19-12-2026 ogni post del canale (notizie, PortWatch, video YouTube) viene anche inoltrato nel topic News del
+  // gruppo Guach Chat, con la scritta «inoltrato da Guach a Mole». Il bot deve essere admin del gruppo con il permesso
+  // "Manage Topics" (il topic News è chiuso ai membri). Se l'inoltro non riesce, il post nel canale esce lo stesso.
+  // Per spegnerlo: attivo: false.
+  gruppo: {
+    attivo: true,
+    chat: -1005635663268, // Guach Chat
+    topic: 8655, // topic News (t.me/c/5635663268/8655)
+  },
+
   // Quando esce un video lungo sul canale YouTube, il bot lo annuncia (gli Shorts no).
   // Il feed è la playlist "solo video lunghi" del canale Guach a Mole (UCtvXWmWcUXRk8HtHgXzWULA).
   youtube: {

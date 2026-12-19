@@ -7,6 +7,7 @@
      node bot.js                 giro normale: legge le fonti, pubblica, salva stato.json
      node bot.js --prova         mostra cosa pubblicherebbe, senza pubblicare e senza salvare niente
      node bot.js --ciao          manda nel canale un messaggio di prova, per vedere se il bot è collegato
+     node bot.js --controlla     controlla i permessi del bot nel canale e nel gruppo, senza pubblicare niente
    Solo per i test:
      --fixtures CARTELLA         legge i feed da file invece che da internet
      --adesso 2026-12-04T12:00Z  finge che sia quell'ora
@@ -28,6 +29,9 @@ const NOW = ARGS.adesso ? Date.parse(ARGS.adesso) : Date.now();
 const STATE_FILE = ARGS.stato || path.join(__dirname, "stato.json");
 const TOKEN = process.env.TELEGRAM_TOKEN || "";
 const CHAT = process.env.TELEGRAM_CANALE || CFG.canale;
+// il gruppo dove inoltrare i post del canale (topic News di Guach Chat)
+const GROUP = CFG.gruppo && CFG.gruppo.attivo && CFG.gruppo.chat ? CFG.gruppo : null;
+const groupLog = { ok: 0, errori: [] };
 const SECTION_LABEL = { hack: "🔓 HACK & SCENA", modport: "🧩 MOD & PORT", radar: "🛰 NUOVA VERSIONE", youtube: "🎬 NUOVO VIDEO" };
 const pct = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",") + "%";
 const num = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
@@ -253,16 +257,44 @@ async function sendPost(msg) {
     const f = ARGS.uscita;
     const list = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : [];
     list.push({ text: msg.text, link: msg.link, silenzioso: quietNow() });
+    const id = list.length;
+    if (GROUP) list.push({ inoltro: id, gruppo: GROUP.chat, topic: GROUP.topic });
     fs.writeFileSync(f, JSON.stringify(list, null, 1));
-    return { ok: true, result: { message_id: list.length } };
+    return { ok: true, result: { message_id: id } };
   }
-  return telegram("sendMessage", {
+  const res = await telegram("sendMessage", {
     chat_id: CHAT,
     text: msg.text,
     parse_mode: "HTML",
     disable_notification: quietNow(),
     link_preview_options: msg.link ? { url: msg.link, prefer_large_media: true } : { is_disabled: true },
   });
+  if (res && res.ok) await shareToGroup(res.result && res.result.message_id);
+  return res;
+}
+/* Il post appena uscito nel canale va anche nel topic News del gruppo, inoltrato (si vede «inoltrato da Guach a Mole»).
+   Se non riesce lo scrivo nel riepilogo, ma il giro non si ferma: il canale viene prima. */
+async function shareToGroup(messageId) {
+  if (!GROUP || !messageId) return;
+  const res = await telegram("forwardMessage", {
+    chat_id: GROUP.chat,
+    message_thread_id: GROUP.topic,
+    from_chat_id: CHAT,
+    message_id: messageId,
+    disable_notification: quietNow(),
+  });
+  if (res && res.ok) { groupLog.ok++; return; }
+  const why = explainGroupError(res);
+  if (groupLog.errori.indexOf(why) < 0) groupLog.errori.push(why);
+  log(`  ⚠️ non inoltrata nel gruppo: ${why}`);
+}
+function explainGroupError(j) {
+  const d = (j && j.description) || "";
+  if (j && (j.error_code === 401 || j.error_code === 404)) return "il token del bot è sbagliato";
+  if (/chat not found|bot is not a member|bot was kicked/i.test(d)) return "il bot non è nel gruppo Guach Chat";
+  if (/thread not found|topic/i.test(d)) return `il topic ${GROUP.topic} non esiste più o è chiuso al bot (serve admin con Manage Topics)`;
+  if (/not enough rights|need administrator|not an administrator|forbidden|CHAT_WRITE_FORBIDDEN|CHAT_SEND/i.test(d)) return "il bot non può scrivere nel gruppo: deve essere admin con il permesso Manage Topics";
+  return d || "errore sconosciuto";
 }
 function explainTelegramError(j) {
   const d = (j && j.description) || "";
@@ -276,6 +308,7 @@ function explainTelegramError(j) {
 async function main() {
   const dry = !!ARGS.prova;
   if (ARGS.ciao) return hello();
+  if (ARGS.controlla) return check();
   if (!dry && !ARGS.uscita && !TOKEN) {
     console.error("Manca TELEGRAM_TOKEN: aggiungilo nei Secrets del repository (vedi LEGGIMI).");
     process.exit(1);
@@ -956,6 +989,8 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   if (pw && pw.events && pw.events.length) lines.push(`- PortWatch, ${dry ? "pubblicherebbe" : "pubblicati"}: ${pw.events.join(" · ")}`);
   lines.push(`- Notizie nuove di hack, scena, mod e port: **${fresh_.length}**`);
   if (!dry) lines.push(`- Pubblicate adesso: **${sent.length}**`);
+  if (!dry && GROUP && (groupLog.ok || groupLog.errori.length)) lines.push(`- 📣 Inoltrati nel gruppo (topic News): **${groupLog.ok}**`);
+  if (groupLog.errori.length) lines.push(`- ⚠️ **Inoltro nel gruppo non riuscito:** ${groupLog.errori.join(" · ")}`);
   if (failed) lines.push(`- ⚠️ **Errore Telegram:** ${failed}`);
   const show = dry ? fresh_.slice(0, 10) : sent;
   if (show.length) {
@@ -964,6 +999,29 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
     show.forEach((s) => lines.push(`- ${SECTION_LABEL[s.section] || ""} · [${s.title.replace(/[[\]]/g, "")}](${s.link}) · ${s.srcName}`));
   }
   fs.appendFileSync(f, lines.join("\n") + "\n");
+}
+
+/* Controlla i permessi del bot nel canale e nel gruppo, senza pubblicare niente. */
+async function check() {
+  if (!TOKEN) { console.error("Manca TELEGRAM_TOKEN."); process.exit(1); }
+  const me = await telegram("getMe", {});
+  if (!me || !me.ok) { console.error("Il token non funziona: " + explainTelegramError(me)); process.exit(1); }
+  const bot = me.result;
+  const lines = [`Bot: @${bot.username}`];
+  let bad = false;
+  const ch = await telegram("getChatMember", { chat_id: CHAT, user_id: bot.id });
+  if (ch && ch.ok && ch.result.status === "administrator" && ch.result.can_post_messages !== false) lines.push(`✓ Canale ${CHAT}: admin, può pubblicare`);
+  else { bad = true; lines.push(`✗ Canale ${CHAT}: ${ch && ch.ok ? "il bot è " + ch.result.status + " senza Post Messages" : explainTelegramError(ch)}`); }
+  if (GROUP) {
+    const g = await telegram("getChatMember", { chat_id: GROUP.chat, user_id: bot.id });
+    if (g && g.ok && g.result.status === "administrator" && g.result.can_manage_topics) lines.push(`✓ Gruppo ${GROUP.chat}: admin con Manage Topics, può scrivere nel topic ${GROUP.topic}`);
+    else if (g && g.ok) { bad = true; lines.push(`✗ Gruppo ${GROUP.chat}: il bot è ${g.result.status}${g.result.status === "administrator" ? " ma senza Manage Topics" : ""}`); }
+    else { bad = true; lines.push(`✗ Gruppo ${GROUP.chat}: ${explainGroupError(g)}`); }
+  } else lines.push("Inoltro nel gruppo spento (impostazioni.js → gruppo.attivo)");
+  lines.forEach((l) => log(l));
+  const f = process.env.GITHUB_STEP_SUMMARY;
+  if (f) fs.appendFileSync(f, "## Controllo permessi\n\n" + lines.map((l) => "- " + l).join("\n") + "\n");
+  if (bad) process.exit(1);
 }
 
 async function hello() {

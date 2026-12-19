@@ -8,13 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       azione:
-        description: "giro = pubblica come sempre · prova = mostra cosa pubblicherebbe senza pubblicare · ciao = messaggio di prova nel canale"
+        description: "giro = pubblica come sempre · prova = mostra cosa pubblicherebbe senza pubblicare · ciao = messaggio di prova nel canale · controlla = permessi del bot nel canale e nel gruppo, senza pubblicare"
         type: choice
         default: giro
         options:
           - giro
           - prova
           - ciao
+          - controlla
 
 permissions:
   contents: write
@@ -46,6 +47,7 @@ jobs:
           case "$AZIONE" in
             prova) node bot.js --prova ;;
             ciao)  node bot.js --ciao ;;
+            controlla) node bot.js --controlla ;;
             *)     node bot.js ;;
           esac
 

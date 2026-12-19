@@ -7,6 +7,8 @@ Ogni 15 minuti circa, anche a PC spento, il bot:
 
 - **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps), quando esce una nuova versione di uno dei primi 3 in classifica (release su GitHub, con le novità principali) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
 
+- **inoltra ogni post del canale nel topic News di Guach Chat** (dal 19-12-2026): notizie, PortWatch e video YouTube escono nel canale e subito dopo compaiono anche nel gruppo, con la scritta «inoltrato da Guach a Mole». Il bot è admin del gruppo con il solo permesso **Manage Topics** (il topic News è chiuso ai membri). Se l'inoltro non riesce, il post nel canale esce lo stesso e il riepilogo del giro dice perché. Gruppo e topic sono in `impostazioni.js` alla voce `gruppo`; per spegnerlo `attivo: false`.
+
 Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti di minuti).
 
 ## Cosa pubblica e cosa no
@@ -45,6 +47,7 @@ Fatto: da quel momento parte da solo ogni 15 minuti circa.
 - **Actions** mostra ogni giro: verde = tutto ok, rosso = errore. Aprendo un giro, il riepilogo dice cosa è successo (fonti non raggiunte o vuote, articoli letti per fonte, notizie pubblicate, errori di Telegram con la spiegazione). Le fonti che non danno articoli restano scritte anche in `stato.json`, alla voce `fonti`. Nell'azione **prova** il riepilogo dice anche quanto è recente l'ultimo articolo di ogni fonte.
 - Se il giro è rosso con *«il token del bot è sbagliato»*: rifai il punto 3.
 - Se dice *«il bot non è admin del canale»*: nel canale controlla che il bot sia amministratore con **Post Messages**.
+- Se le notizie escono nel canale ma non nel gruppo: **Run workflow** con l'azione **controlla**. Non pubblica niente e dice se il bot è admin del canale e del gruppo con i permessi giusti (nel gruppo serve **Manage Topics**). Se hai cancellato e ricreato il topic News, il numero nuovo va messo in `impostazioni.js` → `gruppo.topic` (è l'ultimo numero del link del topic).
 - GitHub ti manda una mail quando un giro fallisce.
 
 ## Fermarlo o cambiarlo
