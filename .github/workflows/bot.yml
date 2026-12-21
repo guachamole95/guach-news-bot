@@ -43,9 +43,10 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           AZIONE: ${{ github.event.inputs.azione || 'giro' }}
+          EXTRA: "videocardz=>https://videocardz.com/feed,neowin=>https://www.neowin.net/news/rss/games/,goonhammer=>https://www.gamingonlinux.com/article_rss.php,emulation=>https://www.retrorgb.com/feed,phoronix=>https://www.phoronix.com/rss.php"
         run: |
           case "$AZIONE" in
-            prova) node bot.js --prova ;;
+            prova) node corpus.js ;;
             ciao)  node bot.js --ciao ;;
             controlla) node bot.js --controlla ;;
             *)     node bot.js ;;
