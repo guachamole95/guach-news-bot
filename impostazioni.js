@@ -84,10 +84,10 @@ module.exports = {
   // Al primo avvio il bot non pubblica tutto l'arretrato: solo le notizie più forti, fino a questo numero.
   primoGiro: 2,
 
-  // Di notte (ora italiana) niente suono di notifica. Con notteAspetta le notizie non escono proprio: restano in fila e
-  // le più forti escono dalle 8 in poi, quando la notifica serve a qualcosa. PortWatch e i video YouTube escono sempre.
+  // Di notte (ora italiana) le notizie forti escono lo stesso, ma senza suono di notifica.
+  // Con notteAspetta: true invece restano in fila ed escono dalle 8 in poi (spento da Christian il 22-12-2026).
   notteSilenziosa: { da: 23, a: 8 },
-  notteAspetta: true,
+  notteAspetta: false,
 
   // Nuove versioni dei progetti della scena su GitHub (kaiHEN, etaHEN, GoldHEN, Y2JB...): nome, versione e novità,
   // SENZA link (il canale non porta ai download). Solo versioni stabili: niente beta, rc, nightly. Al massimo
