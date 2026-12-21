@@ -95,7 +95,7 @@ const TEMI = [
     no: "gta ?(6|vi)\\b|grand theft auto (6|vi)|screenshots?|browser|official mod support|cuts? an? rtx|hovers|\\bskin\\b|outfit|\\bteaser\\b",
   },
   {
-    // le uniche notizie «normali» ammesse: quelle che toccano il PC di chi legge (su YouTube i long con Windows in titolo sono quelli che portano più iscritti)
+    // le uniche notizie «normali» ammesse: quelle che toccano il PC di chi legge (su YouTube i due long con Microsoft nel titolo portano 7-9 iscritti ogni 1000 views, contro i 3 dei port di GTA)
     id: "pc", nome: "🪟 OCCHIO AL VOSTRO PC", punti: 4.5, alGiorno: 1,
     serve: [
       "windows 11|windows update|(radeon|adrenalin|geforce|nvidia|amd).{0,30}driver|driver.{0,30}(radeon|adrenalin|geforce)|steam update|secure boot|bitlocker",
