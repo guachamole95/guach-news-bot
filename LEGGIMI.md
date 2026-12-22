@@ -19,7 +19,7 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
   | --- | --- | --- |
   | ⚡ Più FPS, gratis | mod e programmi gratuiti che danno FPS, DLSS/FSR, meno VRAM, meno scatti | 2 |
   | 🎮 GTA 6 su PC | port, mod e multiplayer, non le classifiche «le 10 mod migliori» | 2 |
-  | 🕹 Gira dove non dovrebbe | port dei fan ed emulatori, solo con un gioco o una console famosi | 2 |
+  | 🕹 Gira dove non dovrebbe | port dei fan ed emulatori, solo con un gioco che conosce chiunque (liste FAMOSI e NOTI in `temi.js`) | 2 |
   | 🔓 Console bucate | jailbreak ed exploit veri di PS5, Xbox e Switch 2, non gli aggiornamenti di sistema | 2 |
   | ⚖️ Guerra ai modder | DMCA, diffide, Denuvo craccato | 1 |
   | 🤯 Ma chi gliel'ha chiesto | Doom sull'interruttore della luce, Windows su un PC di 30 anni fa | 1 |

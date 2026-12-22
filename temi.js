@@ -10,13 +10,19 @@
 "use strict";
 const rx = (s) => new RegExp(s, "i");
 
-// Giochi e saghe che il pubblico riconosce: un port o una mod di un gioco che nessuno conosce non esce.
-const FAMOSI = "\\bgta\\b|gta ?(6|vi|5|v|4|iv)\\b|grand theft auto|san andreas|vice city|red dead|bully\\b|max payne|zelda|ocarina|breath of the wild|tears of the kingdom|\\bmario\\b|pok[eé]mon|metroid|donkey kong|smash bros|animal crossing|" +
-  "god of war|killzone|uncharted|last of us|infamous|bloodborne|demon.?s souls|dark souls|elden ring|sekiro|duskbloods|astro bot|ghost of (tsushima|y[oō]tei)|horizon (zero|forbidden)|gran turismo|spider-?man|ratchet|jak (and|&)|sly cooper|the getaway|" +
-  "metal gear|\\bmgs ?\\d|silent hill|\\bp\\.t\\.|resident evil|dino crisis|devil may cry|final fantasy|kingdom hearts|persona \\d|tekken|mortal kombat|street fighter|crash bandicoot|spyro|time crisis|simpsons|" +
-  "\\bhalo\\b|gears of war|\\bforza\\b|\\bfable\\b|crackdown|call of duty|\\bcod\\b|battlefield|half-life|portal 2|left 4 dead|counter-strike|team fortress|\\bdoom\\b(?! studio)|\\bquake\\b|wolfenstein|" +
-  "fallout|skyrim|oblivion|morrowind|elder scrolls|starfield|witcher|cyberpunk|s\\.?t\\.?a\\.?l\\.?k\\.?e\\.?r|crysis|far cry|assassin.?s creed|splinter cell|prince of persia|batman|need for speed|burnout|midnight club|" +
-  "minecraft|baldur.?s gate|mass effect|dragon age|bioshock|dishonored|tomb raider|hogwarts|star wars|the sims|roblox|fortnite";
+// Giochi che conosce chiunque, anche chi non li ha mai giocati: danno punti, e un port o una mod può uscire subito.
+// (22-12-2026: tolti Crackdown, The Getaway e simili, «chi se ne frega, nessuno conosce quel gioco».)
+const FAMOSI = "\\bgta\\b|gta ?(6|vi|5|v|4|iv)\\b|grand theft auto|san andreas|vice city|red dead|zelda|ocarina|breath of the wild|tears of the kingdom|\\bmario\\b|pok[eé]mon|donkey kong|" +
+  "god of war|uncharted|last of us|bloodborne|dark souls|elden ring|ghost of (tsushima|y[oō]tei)|horizon (zero|forbidden)|gran turismo|spider-?man|" +
+  "metal gear|\\bmgs ?\\d|silent hill|\\bp\\.t\\.|resident evil|dino crisis|final fantasy|tekken|mortal kombat|crash bandicoot|simpsons|" +
+  "\\bhalo\\b|call of duty|\\bcod\\b|battlefield|half-life|counter-strike|\\bdoom\\b(?! studio)|" +
+  "fallout|skyrim|oblivion|elder scrolls|witcher|cyberpunk|far cry|assassin.?s creed|batman|need for speed|" +
+  "minecraft|baldur.?s gate|mass effect|tomb raider|hogwarts|star wars|the sims|roblox|fortnite";
+
+// Giochi che conosce solo chi c'è dentro: niente punti in più, e un loro port non esce mai subito. Al massimo aspetta
+// le 13 o le 20, e passa solo se quel giorno non c'è di meglio. Se un gioco non è in nessuna delle due liste, non esce.
+const NOTI = "bully\\b|max payne|metroid|killzone|demon.?s souls|sekiro|astro bot|ratchet|devil may cry|kingdom hearts|persona \\d|street fighter|spyro|gears of war|\\bforza\\b|portal 2|left 4 dead|wolfenstein|" +
+  "morrowind|starfield|s\\.?t\\.?a\\.?l\\.?k\\.?e\\.?r|crysis|splinter cell|prince of persia|bioshock";
 
 // Chi lo ha fatto: un appassionato, non il produttore. Serve a separare i port dei fan da quelli ufficiali.
 const FAN = "unofficial|\\bfans?\\b|fan[- ]made|\\bmod(s|der|ders|ded|ding)?\\b|hackers?\\b|hobbyist|homebrew|jailbroken|recomp\\w*|decomp\\w*|reverse[- ]engineer|native(ly)? (pc|on|port)|open[- ]source|without (an )?emulat";
@@ -53,7 +59,7 @@ const TEMI = [
     id: "port", nome: "🕹 GIRA DOVE NON DOVREBBE", punti: 4.5, alGiorno: 2,
     serve: [
       "\\bports?\\b|\\bported\\b|\\bporting\\b|recomp\\w*|decomp\\w*|emulat\\w*|(playable|runs?|running|now works|boots) (natively )?(directly )?on (an? )?(pc|android|iphone|ps5|ps4|ps3|switch|steam deck|xbox|phone|ps vita|the )|network test on pc|homebrew runs",
-      FAMOSI + "|(ps3|ps4|ps5|switch 2|xbox 360|xbox one) (emulat|games|exclusive)|emulat\\w* .{0,30}(ps3|ps4|ps5|switch 2|xbox 360)",
+      FAMOSI + "|" + NOTI + "|(ps3|ps4|ps5|switch 2|xbox 360|xbox one) (emulat|games|exclusive)|emulat\\w* .{0,30}(ps3|ps4|ps5|switch 2|xbox 360)",
       FAN + "|emulat\\w*|\\bpc ports?\\b|\\bon pc\\b|on android|on (the )?(original )?switch",
     ],
     no: "gta ?(6|vi)\\b|grand theft auto (6|vi)|(?<!un)official(ly)? (pc )?port|coming to (pc|switch|ps5)|launch(es|ing) (on|in)|console ports?|\\breview\\b|addresses|working with",
@@ -118,11 +124,14 @@ const SPINTE = [
   { p: 0.5, re: "now playable|released?\\b|\\bis out\\b|available now|\\bgets\\b|\\bbrings\\b" },
   { p: 1, re: "path[- ]tracing|jailbr|hypervisor|cracked|windows (now )?runs|first[- ]person vr" },
   { p: -1, re: "in the works|working on|early (development|alpha)|\\bplans?\\b|could\\b|\\brumou?r|reportedly.{0,20}(plan|work)" },
-  { p: -1, re: "\\bv?\\d+\\.\\d+\\.\\d+\\b|\\bupdate \\d" }, // aggiornamenti minori: le versioni nuove, da sole, non smuovono nessuno
+  { p: -1, re: "\\bv?\\d+\\.\\d+\\.\\d+\\b|\\bupdate \\d|\\b(recompiled|port|mod|emulator) v?\\d+\\.\\d" }, // aggiornamenti minori: le versioni nuove, da sole, non smuovono nessuno
   { p: -1, re: "nintendo switch 2|\\bswitch 2\\b" }, // la Switch 2 bucata, da sola, va piano con questo pubblico (Bloodborne: sotto ogni mediana)
 ];
 
 const MAI_RE = rx(MAI);
+const FAMOSI_RE = rx(FAMOSI);
+const NOTI_RE = rx(NOTI);
+const TETTO_NOTI = 6; // sotto la soglia «subito» di impostazioni.js
 const PRONTI = TEMI.map((t) => ({ t, serve: t.serve.map(rx), no: t.no ? rx(t.no) : null }));
 const SPINTE_RE = SPINTE.map((s) => ({ p: s.p, re: rx(s.re) }));
 
@@ -135,7 +144,8 @@ function valuta(titolo) {
   for (const { t, serve, no } of PRONTI) {
     if (no && no.test(s)) continue;
     if (!serve.every((r) => r.test(s))) continue;
-    const punti = t.punti + spinta;
+    let punti = t.punti + spinta;
+    if (NOTI_RE.test(s) && !FAMOSI_RE.test(s)) punti = Math.min(punti, TETTO_NOTI);
     if (!best || punti > best.punti) best = { id: t.id, nome: t.nome, punti, alGiorno: t.alGiorno };
   }
   return best;
