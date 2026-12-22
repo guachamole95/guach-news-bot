@@ -3,9 +3,9 @@
 Ogni 15 minuti circa, anche a PC spento, il bot:
 
 - **annuncia nel canale i tuoi video lunghi di YouTube** appena escono (gli Shorts no);
-- **pubblica le notizie di hack, scena, mod e port** prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link. Nel canale possono pubblicare anche le testate che in Guach News servono solo a contare la diffusione (IGN, Kotaku, GamesRadar, Wccftech, Push Square...), ma solo per queste sezioni; la stessa notizia da due testate esce una volta sola. Più Wololo, solo per il bot.
+- **pubblica le notizie che rientrano nei temi del canale** (vedi sotto), prese con lo stesso motore e le stesse fonti di Guach News, Pirat_Nation compreso, col titolo originale in inglese e il link. Nel canale possono pubblicare anche le testate che in Guach News servono solo a contare la diffusione (IGN, Kotaku, GamesRadar, Wccftech, Push Square...), ma solo se rientrano in un tema; la stessa notizia da due testate esce una volta sola. Più Wololo e GamingOnLinux, solo per il bot.
 
-- **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps), quando esce una nuova versione di uno dei primi 3 in classifica (release su GitHub, con le novità principali) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
+- **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps), quando esce una nuova versione vera dei primi 2 in classifica (la 0.9.0 sì, la 0.9.1 no; con le novità principali) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
 
 - **inoltra ogni post del canale nel topic News di Guach Chat** (dal 19-12-2026): notizie, PortWatch e video YouTube escono nel canale e subito dopo compaiono anche nel gruppo, con la scritta «inoltrato da Guach a Mole». Il bot è admin del gruppo con il solo permesso **Manage Topics** (il topic News è chiuso ai membri). Se l'inoltro non riesce, il post nel canale esce lo stesso e il riepilogo del giro dice perché. Gruppo e topic sono in `impostazioni.js` alla voce `gruppo`; per spegnerlo `attivo: false`.
 
@@ -13,15 +13,28 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
 
 ## Cosa pubblica e cosa no
 
-- Solo le sezioni **Hack & Scena** e **Mod & Port**, solo dalle testate principali di Guach News, solo notizie uscite da meno di 12 ore.
+- **I temi (dal 22-12-2026).** Scritti sui gusti di Christian: gli ho dato 32 titoli veri, ne ha scelti 10, e il filtro risponde come lui.
+
+  | Tema | Cosa ci entra | Notifica |
+  | --- | --- | --- |
+  | 🎮 GTA 6 su PC | port, versioni nuove, Steam Deck. Niente gossip, record, mod su console | sì |
+  | ⚖️ Guerra ai modder | diffide e DMCA contro port, emulatori e mod. Niente Denuvo | sì |
+  | ⚡ Più FPS, gratis | mod e programmi gratuiti che valgono su tanti giochi o intere serie di schede | sì |
+  | 🕹 Gira dove non dovrebbe | PS5 che fa girare roba d'altri, giochi di adesso che scappano dalla loro console. Niente roba vecchia | sì |
+  | 🔓 Console bucate | jailbreak ed exploit di PS5 e Xbox Series | sì |
+  | 🚨 Server giù | Xbox, PSN, Steam e simili: un post per guasto, entro 3 ore | sì |
+  | 🪟 Il vostro PC | Windows 11 che migliora per i giochi. Niente driver, niente bug | no |
+  | 🤯 Solo su PC | matti e colpi di fortuna con schede video, processori e RAM | no |
+
+- **Quando escono.** Appena arrivano, a qualsiasi ora: il bot guarda ogni 15 minuti circa.
+- **Cambiare i gusti:** aggiungere il titolo in `prove/gusti.json` (sì o no), correggere `temi.js` e lanciare `node prove/gusti.js`: deve dire tutti giusti.
 - Se più testate danno la stessa notizia esce una volta sola, e sotto c'è scritto quante ne parlano.
 - **Niente link per scaricare** giochi, ROM o repack. Se il link della notizia, o un link dentro un post di Pirat_Nation, porta a un sito di download, la notizia non esce. La notizia *sulla* scena passa, il download no.
-- **Dal 18-12-2026, per ora: solo i port di GTA.** Delle notizie escono solo quelle col titolo che parla di GTA e di un port (soloTitoli in impostazioni.js; per tornare a tutto: soloTitoli: []). Il radar GitHub è spento. PortWatch e i video YouTube escono come prima.
-- Al massimo **3 notizie per giro e 12 al giorno** (contate da mezzanotte, ora italiana), così il canale non diventa spam. I video YouTube non contano nel limite.
-- Dalle 23 alle 8 le notizie escono lo stesso, ma **senza suono di notifica**.
+- **Nessun limite al giorno** (dal 22-12-2026). Ogni giro ne manda al massimo 3, le altre al giro dopo: è solo una sicura, se una fonte impazzisce.
+- Dalle 23 alle 8 le notizie forti escono lo stesso, ma **senza suono di notifica** (come PortWatch e i video YouTube). Per farle aspettare fino alle 8: `notteAspetta: true` in `impostazioni.js`.
 - Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
-- **Radar GitHub (dal 16-12-2026):** quando un progetto della scena esce con una versione stabile nuova (kaiHEN, Kstuff-ng, Kstuff-lite, etaHEN, GoldHEN, Atmosphère, hekate, shadPS4, Luac0re), esce un post con nome, versione e fino a 3 novità prese dalle note (prima la riga sui firmware, se c'è). **Senza link**: il canale non porta ai download. Beta, rc e nightly non escono; al massimo 4 post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di 6 ore; se la stessa versione è già uscita come notizia di una testata non la ripete. La lista è in sources.js (role "radar").
-- PortWatch: la classifica è quella del sito (dal 16-12-2026 solo ray tracing attivo, almeno 25 tester, niente build tolti da GitHub né «under review» per troppe segnalazioni da account nuovi). Al massimo 8 post al giorno (da mezzanotte, ora italiana); una versione o un articolo che oggi non trova posto (o che Telegram non accetta per un guasto) riprova al giro dopo, entro 48 ore. Le versioni di prova (pre, rc, beta) non escono; se un progetto esce più versioni tra un giro e l'altro, esce solo l'ultima. Un cambio in testa, un record di punteggio o di fps esce solo se resta vero per almeno un'ora (e 3 giri di fila), e mai se PortWatch segna quel build in «burst» (tante segnalazioni arrivate di colpo): la notte del 15-12 Project-Kovak era salito al 95,6% ed era sparito dopo 40 minuti. Se nello stesso giro un build diventa primo e fa anche un record, esce un post solo. Non più di un cambio in testa ogni 3 ore. Gli articoli «New on PortWatch» (novità del sito) non escono.
+- **Radar GitHub (spento dal 18-12-2026):** quando un progetto della scena esce con una versione stabile nuova (kaiHEN, Kstuff-ng, Kstuff-lite, etaHEN, GoldHEN, Atmosphère, hekate, shadPS4, Luac0re), esce un post con nome, versione e fino a 3 novità prese dalle note (prima la riga sui firmware, se c'è). **Senza link**: il canale non porta ai download. Beta, rc e nightly non escono; al massimo 4 post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di 6 ore; se la stessa versione è già uscita come notizia di una testata non la ripete. La lista è in sources.js (role "radar").
+- PortWatch: la classifica è quella del sito (dal 16-12-2026 solo ray tracing attivo, almeno 25 tester, niente build tolti da GitHub né «under review» per troppe segnalazioni da account nuovi). Al massimo 3 post al giorno (da mezzanotte, ora italiana); una versione o un articolo che oggi non trova posto (o che Telegram non accetta per un guasto) riprova al giro dopo, entro 48 ore. Le versioni di prova (pre, rc, beta) non escono; se un progetto esce più versioni tra un giro e l'altro, esce solo l'ultima. Un cambio in testa, un record di punteggio o di fps esce solo se resta vero per almeno un'ora (e 3 giri di fila), e mai se PortWatch segna quel build in «burst» (tante segnalazioni arrivate di colpo): la notte del 15-12 Project-Kovak era salito al 95,6% ed era sparito dopo 40 minuti. Se nello stesso giro un build diventa primo e fa anche un record, esce un post solo. Non più di un cambio in testa ogni 3 ore. Gli articoli «New on PortWatch» (novità del sito) non escono.
 
 Tutti questi numeri si cambiano in `impostazioni.js`.
 
@@ -59,7 +72,8 @@ Fatto: da quel momento parte da solo ogni 15 minuti circa.
 ## I file
 
 - `bot.js` — il bot
-- `impostazioni.js` — le regole (canale, sezioni, limiti, siti bloccati)
+- `temi.js` — i temi del canale: cosa può uscire e quanto vale
+- `impostazioni.js` — le regole (canale, soglie, orari, limiti, siti bloccati)
 - `engine.js`, `sources.js` — motore e fonti di Guach News (copie identiche a quelle dell'app)
 - `stato.json` — cosa è già uscito, lo aggiorna il bot da solo: non toccarlo
 - `.github/workflows/bot.yml` — dice a GitHub quando far partire il bot

@@ -2,7 +2,7 @@
   "name": "guach-news-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "Bot del canale Telegram di Guach a Mole: pubblica le notizie di hack, scena, mod e port prese da Guach News.",
+  "description": "Bot del canale Telegram di Guach a Mole: pubblica le notizie di Guach News che rientrano nei temi del canale.",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js",
