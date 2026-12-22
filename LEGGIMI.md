@@ -23,10 +23,10 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
   | 🔓 Console bucate | jailbreak ed exploit veri di PS5, Xbox e Switch 2, non le console vecchie né gli aggiornamenti di sistema |
   | ⚖️ Guerra ai modder | DMCA, diffide, Denuvo craccato |
   | 🤯 Ma chi gliel'ha chiesto | Doom sull'interruttore della luce, Windows su un PC di 30 anni fa |
-  | 🧩 La mod del giorno | path tracing, multiplayer o stravolgimenti di giochi famosi |
   | 🪟 Occhio al vostro PC | aggiornamenti di Windows e driver che rompono (o aggiustano) qualcosa |
 
 - **Quando escono.** Appena arrivano, a qualsiasi ora: il bot guarda ogni 15 minuti circa. Ogni notizia ha un punteggio: tema + spinte (gioco famoso, numeri, schede vecchie, gratis) + quante testate ne parlano. Da 5,5 in su esce, da 6,5 in su suona anche la notifica, sotto non esce. Solo notizie uscite da meno di 18 ore.
+- **Le mod dei singoli giochi non escono** (dal 22-12-2026), tranne quelle di GTA 6 e quelle che danno FPS gratis su tutti i giochi.
 - Temi, parole e pesi sono in `temi.js`; soglie e limiti in `impostazioni.js`.
 - Se più testate danno la stessa notizia esce una volta sola, e sotto c'è scritto quante ne parlano.
 - **Niente link per scaricare** giochi, ROM o repack. Se il link della notizia, o un link dentro un post di Pirat_Nation, porta a un sito di download, la notizia non esce. La notizia *sulla* scena passa, il download no.

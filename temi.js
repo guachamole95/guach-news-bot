@@ -38,6 +38,8 @@ const MAI = "\\b(usb|usb-c|hdmi|ethernet|thunderbolt|displayport|charger|dongle|
   "retroid|anbernic|ayaneo|powkiddy|miyoo|pocket flip|emulation handheld|" +
   "download version|download v?\\d|^download |\\bdlcs?\\b(?!-sized)|collectible|marketing|\\bteas(es|ed) the\\b|\\bnude\\b|\\bnsfw\\b";
 
+// Le mod dei singoli giochi non hanno un tema (tolto il 22-12-2026: 14 pubblicate, metà senza neanche una reazione).
+// Restano quelle di GTA 6 e quelle che danno FPS gratis su tutti i giochi.
 const TEMI = [
   {
     // il tema che converte e si salva di più: «spendo niente e il gioco va meglio»
@@ -47,7 +49,7 @@ const TEMI = [
       "(performance|fps) (gain|boost|uplift|mod|fix|improve)|(better|improved?s?|boosts?|deliver\\w*) .{0,8}performance|\\bphysx\\b|\\bvram\\b|stutter|input lag|latency|telemetry|\\bssd writes\\b|quick resume|debloat|optimi[sz]\\w+ (mod|tool)",
       "\\bmod(s|der|ders|ded)?\\b|\\bfree\\b|open[- ]source|unofficial|\\btool\\b|utility|developer (fixes|fixed|finds)|\\bfans?\\b|without (uninstall|optiscaler)|no optiscaler|unlock(s|ed)?|\\bany (dx1[12]|game)|github",
     ],
-    no: "\\bpc port\\b|recompiled|decomp|emulator|gta ?(6|vi)\\b|grand theft auto (6|vi)|cuts? an? (rtx|rx)|from \\d+ fps to \\d+ fps|hovers between|no extra performance|free to play|free-to-play|goes free|driver (released|download)|whql|\\bbeta\\b.{0,20}driver|arc gpu graphics driver",
+    no: "pinpoint|measur|benchmark|monitor(s|ing)?\\b|overlay|\\bpc port\\b|recompiled|decomp|emulator|gta ?(6|vi)\\b|grand theft auto (6|vi)|cuts? an? (rtx|rx)|from \\d+ fps to \\d+ fps|hovers between|no extra performance|free to play|free-to-play|goes free|driver (released|download)|whql|\\bbeta\\b.{0,20}driver|arc gpu graphics driver",
   },
   {
     id: "gta", nome: "🎮 GTA 6 SU PC", punti: 4, alGiorno: 2,
@@ -92,15 +94,6 @@ const TEMI = [
     no: "\\bfather|\\bdad\\b|custom (watercool|loop)|watercool",
   },
   {
-    id: "mod", nome: "🧩 LA MOD DEL GIORNO", punti: 3, alGiorno: 1,
-    serve: [
-      "\\bmods?\\b|modder|\\bmodded\\b|rtx remix",
-      FAMOSI,
-      "path[- ]tracing|ray[- ]tracing|multiplayer|co-?op|turns .{0,40} into|\\bvr\\b|first[- ]person|\\bremake\\b|\\bremaster|60 ?fps|rebuil[dt]",
-    ],
-    no: "\\bpc port\\b|recompiled|decomp|emulator|gta ?(6|vi)\\b|grand theft auto (6|vi)|screenshots?|browser|official mod support|cuts? an? rtx|hovers|\\bskin\\b|outfit|\\bteaser\\b",
-  },
-  {
     // le uniche notizie «normali» ammesse: quelle che toccano il PC di chi legge (su YouTube i due long con Microsoft nel titolo portano 7-9 iscritti ogni 1000 views, contro i 3 dei port di GTA)
     id: "pc", nome: "🪟 OCCHIO AL VOSTRO PC", punti: 4.5, alGiorno: 1,
     serve: [
@@ -124,6 +117,7 @@ const SPINTE = [
   { p: 1.5, re: "\\b\\d{2,} (github |fan )?(projects|repos|repositories|ports|mods)\\b" },
   { p: 0.5, re: "now playable|released?\\b|\\bis out\\b|available now|\\bgets\\b|\\bbrings\\b" },
   { p: 1, re: "path[- ]tracing|jailbr|hypervisor|cracked|windows (now )?runs|first[- ]person vr" },
+  { p: -2, re: "\\band fixes\\b|bug ?fixes|fixes .{0,30}(crash|dark|visual|lighting|flicker|texture)|frame pacing|reduces stutters|stability" }, // toppe e ritocchi
   { p: -1, re: "in the works|working on|early (development|alpha)|\\bplans?\\b|could\\b|\\brumou?r|reportedly.{0,20}(plan|work)" },
   { p: -1, re: "\\bv?\\d+\\.\\d+\\.\\d+\\b|\\bupdate \\d|\\b(recompiled|port|mod|emulator) v?\\d+\\.\\d" }, // aggiornamenti minori: le versioni nuove, da sole, non smuovono nessuno
   { p: -1, re: "^(?!.*\\b(ps5|playstation|xbox|pc)\\b).*switch 2" }, // la Switch 2 bucata, da sola, va piano con questo pubblico (Bloodborne: sotto ogni mediana)
@@ -138,6 +132,7 @@ const SPINTE_RE = SPINTE.map((s) => ({ p: s.p, re: rx(s.re) }));
 function valuta(titolo) {
   const s = String(titolo || "").replace(/[’‘]/g, "'");
   if (MAI_RE.test(s)) return null;
+  if (/(path|ray)[- ]tracing|\bremaster|\bremake\b|\bhd\b|texture/i.test(s) && /\bmod(s|ded)?\b/i.test(s) && !/gta ?(6|vi)\b|any (game|dx1[12])/i.test(s)) return null;
   // console vecchie: fuori da tutti i temi, a meno che nel titolo ci sia anche una console di adesso
   if (VECCHIE_RE.test(s) && !/\bps5\b|playstation 5|switch 2|xbox series/i.test(s)) return null;
   const spinta = SPINTE_RE.reduce((a, x) => a + (x.re.test(s) ? x.p : 0), 0);
