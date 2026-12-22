@@ -6,11 +6,11 @@
    i port e gli emulatori con un gioco famoso, poi le console bucate davvero. Le notizie e basta non funzionano.
 
    Ogni tema: serve = regole che il titolo deve rispettare TUTTE · no = se il titolo le tocca, il tema non vale ·
-   punti = quanto vale di partenza · alGiorno = quanti post al massimo in un giorno. */
+   punti = quanto vale di partenza · alGiorno = quanti post al massimo in un giorno (vale solo con limitePerTema). */
 "use strict";
 const rx = (s) => new RegExp(s, "i");
 
-// Giochi che conosce chiunque, anche chi non li ha mai giocati: danno punti, e un port o una mod può uscire subito.
+// Giochi che conosce chiunque, anche chi non li ha mai giocati: danno punti.
 // (22-12-2026: tolti Crackdown, The Getaway e simili, «chi se ne frega, nessuno conosce quel gioco».)
 const FAMOSI = "\\bgta\\b|gta ?(6|vi|5|v|4|iv)\\b|grand theft auto|san andreas|vice city|red dead|zelda|ocarina|breath of the wild|tears of the kingdom|\\bmario\\b|pok[eé]mon|donkey kong|" +
   "god of war|uncharted|last of us|bloodborne|dark souls|elden ring|ghost of (tsushima|y[oō]tei)|horizon (zero|forbidden)|gran turismo|spider-?man|" +
@@ -19,13 +19,15 @@ const FAMOSI = "\\bgta\\b|gta ?(6|vi|5|v|4|iv)\\b|grand theft auto|san andreas|v
   "fallout|skyrim|oblivion|elder scrolls|witcher|cyberpunk|far cry|assassin.?s creed|batman|need for speed|" +
   "minecraft|baldur.?s gate|mass effect|tomb raider|hogwarts|star wars|the sims|roblox|fortnite";
 
-// Giochi che conosce solo chi c'è dentro: niente punti in più, e un loro port non esce mai subito. Al massimo aspetta
-// le 13 o le 20, e passa solo se quel giorno non c'è di meglio. Se un gioco non è in nessuna delle due liste, non esce.
-const NOTI = "bully\\b|max payne|metroid|killzone|demon.?s souls|sekiro|astro bot|ratchet|devil may cry|kingdom hearts|persona \\d|street fighter|spyro|gears of war|\\bforza\\b|portal 2|left 4 dead|wolfenstein|" +
-  "morrowind|starfield|s\\.?t\\.?a\\.?l\\.?k\\.?e\\.?r|crysis|splinter cell|prince of persia|bioshock";
-
-// Chi lo ha fatto: un appassionato, non il produttore. Serve a separare i port dei fan da quelli ufficiali.
-const FAN = "unofficial|\\bfans?\\b|fan[- ]made|\\bmod(s|der|ders|ded|ding)?\\b|hackers?\\b|hobbyist|homebrew|jailbroken|recomp\\w*|decomp\\w*|reverse[- ]engineer|native(ly)? (pc|on|port)|open[- ]source|without (an )?emulat";
+// I port che contano (22-12-2026): giochi di adesso che passano tra PS5, Xbox Series, Switch 2 e PC. «Basta console
+// vecchie: i giochi vecchi girano già tutti su PC, anche con gli emulatori, non frega niente a nessuno».
+// Esclusive di questa generazione: se una di queste gira dove non dovrebbe, è una notizia anche se il titolo non dice la console.
+const ESCLUSIVE = "astro bot|ghost of y[oō]tei|demon.?s souls remake|spider-?man 2|wolverine|god of war:? (ragnar[oö]k|laufey)|death stranding 2|gran turismo 7|\\bsaros\\b|" +
+  "mario kart world|donkey kong bananza|ocarina of time (remake|remaster)|pokopia|metroid prime 4|kirby air riders|splatoon raiders|pok[eé]mon (legends:? )?z-a|" +
+  "halo:? campaign evolved|gears of war:? e-day|forza horizon 6";
+const VECCHIE = "\\bps ?[1-4]\\b|playstation [1-4]\\b|\\bpsp\\b|\\b(ps )?vita\\b|xbox 360|xbox one\\b|original xbox|\\bwii( u)?\\b|gamecube|\\bn64\\b|nintendo 64|\\b3?ds\\b|game ?boy|\\bgba\\b|\\bs?nes\\b|dreamcast|sega|saturn|genesis|mega drive|amiga|arcade|\\bretro|original switch|switch 1\\b";
+const PIATTAFORME = ["\\bps5\\b|playstation 5", "xbox (series|games|exclusive)|\\bxbox\\b(?! (360|one|game pass|cloud|store|live|app))", "switch 2", "\\bpcs?\\b|\\bwindows\\b|steam deck|\\blinux\\b"].map((x) => new RegExp(x, "i"));
+const attuali = (s) => PIATTAFORME.filter((re) => re.test(s)).length;
 
 // Cose che parlano di porte, prodotti e listini, o di computer che non sono quelli dei nostri: mai, in nessun tema.
 const MAI = "\\b(usb|usb-c|hdmi|ethernet|thunderbolt|displayport|charger|dongle|adapter|dock|router|m\\.2|sata|charging)\\b.{0,40}\\bports?\\b|\\bports?\\b.{0,40}\\b(usb|hdmi|ethernet|displayport|charger|dongle)\\b|(numerous|plenty of|lots of|triple|dual|seven|three|single) .{0,20}\\bports?\\b|" +
@@ -45,7 +47,7 @@ const TEMI = [
       "(performance|fps) (gain|boost|uplift|mod|fix|improve)|(better|improved?s?|boosts?|deliver\\w*) .{0,8}performance|\\bphysx\\b|\\bvram\\b|stutter|input lag|latency|telemetry|\\bssd writes\\b|quick resume|debloat|optimi[sz]\\w+ (mod|tool)",
       "\\bmod(s|der|ders|ded)?\\b|\\bfree\\b|open[- ]source|unofficial|\\btool\\b|utility|developer (fixes|fixed|finds)|\\bfans?\\b|without (uninstall|optiscaler)|no optiscaler|unlock(s|ed)?|\\bany (dx1[12]|game)|github",
     ],
-    no: "gta ?(6|vi)\\b|grand theft auto (6|vi)|cuts? an? (rtx|rx)|from \\d+ fps to \\d+ fps|hovers between|no extra performance|free to play|free-to-play|goes free|driver (released|download)|whql|\\bbeta\\b.{0,20}driver|arc gpu graphics driver",
+    no: "\\bpc port\\b|recompiled|decomp|emulator|gta ?(6|vi)\\b|grand theft auto (6|vi)|cuts? an? (rtx|rx)|from \\d+ fps to \\d+ fps|hovers between|no extra performance|free to play|free-to-play|goes free|driver (released|download)|whql|\\bbeta\\b.{0,20}driver|arc gpu graphics driver",
   },
   {
     id: "gta", nome: "🎮 GTA 6 SU PC", punti: 4, alGiorno: 2,
@@ -56,22 +58,20 @@ const TEMI = [
     no: "\\bbest\\b|\\bwe want\\b|avoid sloppy|\\brumou?r|q[1-4] 20\\d\\d|dualsense|official(ly)? (pc|coming)|what actually exists|exploit lets",
   },
   {
-    id: "port", nome: "🕹 GIRA DOVE NON DOVREBBE", punti: 4.5, alGiorno: 2,
-    serve: [
-      "\\bports?\\b|\\bported\\b|\\bporting\\b|recomp\\w*|decomp\\w*|emulat\\w*|(playable|runs?|running|now works|boots) (natively )?(directly )?on (an? )?(pc|android|iphone|ps5|ps4|ps3|switch|steam deck|xbox|phone|ps vita|the )|network test on pc|homebrew runs",
-      FAMOSI + "|" + NOTI + "|(ps3|ps4|ps5|switch 2|xbox 360|xbox one) (emulat|games|exclusive)|emulat\\w* .{0,30}(ps3|ps4|ps5|switch 2|xbox 360)",
-      FAN + "|emulat\\w*|\\bpc ports?\\b|\\bon pc\\b|on android|on (the )?(original )?switch",
-    ],
-    no: "gta ?(6|vi)\\b|grand theft auto (6|vi)|(?<!un)official(ly)? (pc )?port|coming to (pc|switch|ps5)|launch(es|ing) (on|in)|console ports?|\\breview\\b|addresses|working with",
+    id: "port", nome: "🕹 GIRA DOVE NON DOVREBBE", punti: 6, alGiorno: 2,
+    serve: ["\\bports?\\b|\\bported\\b|\\bporting\\b|recomp\\w*|decomp\\w*|emulat\\w*|\\bplayable\\b|\\bruns?\\b|\\brunning\\b|\\bboots?\\b|now works|native(ly)?\\b"],
+    // o un'esclusiva di adesso su un'altra piattaforma di adesso, o due piattaforme di adesso e qualcuno che non è il produttore
+    prova: (s) => (rx(ESCLUSIVE).test(s) && attuali(s) >= 1) || (attuali(s) >= 2 && rx("unofficial|\\bfans?\\b|fan[- ]made|\\bmodders?\\b|hackers?\\b|homebrew|jailbroken|jailbreak|recomp|decomp|emulat|native(ly)? (pc )?port|exclusives?\\b").test(s)),
+    no: VECCHIE + "|gta ?(6|vi)\\b|grand theft auto (6|vi)|(?<!un)official|coming to|announce|release date|\\blaunch(es|ed|ing)?\\b|requirements|pre-?order|trailer|\\breview|\\bsales\\b|\\bsold\\b|console ports?|comparison|\\bvs\\b|digital foundry|rumou?r|addresses|working with",
   },
   {
     id: "hack", nome: "🔓 CONSOLE BUCATE", punti: 5, alGiorno: 2,
     serve: [
       "jailbreak\\w*|jailbroken|exploit|hypervisor|homebrew|custom firmware|\\bcfw\\b|\\bhen\\b|goldhen|etahen|kaihen|modchip|bootrom|hacked|cracked|open-source tools|\\bdump(ed|s)?\\b|decrypt\\w*",
-      "\\bps5\\b|playstation 5|switch 2|\\bxbox\\b|\\bps4\\b",
+      "\\bps5\\b|playstation 5|switch 2|\\bxbox\\b",
     ],
-    // PS4, Wii e compagnia non interessano; gli aggiornamenti di sistema che «migliorano la stabilità» nemmeno
-    no: "security fixes|update is available|here'?s what it does|new (ps5|switch 2?|xbox) (firmware )?update|\\bps4 1\\d\\.\\d\\d|ps4 (hen|firmware|jailbreak)|goldhen|\\bwii\\b|account|\\blogins?\\b|permanently|money|\\bports?\\b|matchmaking|glitch|collectible|season|\\bblaster\\b",
+    // le console vecchie non interessano (le ferma già VECCHIE); gli aggiornamenti di sistema che «migliorano la stabilità» nemmeno
+    no: "security fixes|update is available|here'?s what it does|new (ps5|switch 2?|xbox) (firmware )?update|goldhen|account|\\blogins?\\b|permanently|money|\\bports?\\b|matchmaking|glitch|collectible|season|\\bblaster\\b",
   },
   {
     id: "guerra", nome: "⚖️ GUERRA AI MODDER", punti: 4.5, alGiorno: 1,
@@ -98,7 +98,7 @@ const TEMI = [
       FAMOSI,
       "path[- ]tracing|ray[- ]tracing|multiplayer|co-?op|turns .{0,40} into|\\bvr\\b|first[- ]person|\\bremake\\b|\\bremaster|60 ?fps|rebuil[dt]",
     ],
-    no: "gta ?(6|vi)\\b|grand theft auto (6|vi)|screenshots?|browser|official mod support|cuts? an? rtx|hovers|\\bskin\\b|outfit|\\bteaser\\b",
+    no: "\\bpc port\\b|recompiled|decomp|emulator|gta ?(6|vi)\\b|grand theft auto (6|vi)|screenshots?|browser|official mod support|cuts? an? rtx|hovers|\\bskin\\b|outfit|\\bteaser\\b",
   },
   {
     // le uniche notizie «normali» ammesse: quelle che toccano il PC di chi legge (su YouTube i due long con Microsoft nel titolo portano 7-9 iscritti ogni 1000 views, contro i 3 dei port di GTA)
@@ -113,7 +113,8 @@ const TEMI = [
 
 /* Cosa fa salire o scendere una notizia dentro il suo tema (sul titolo). */
 const SPINTE = [
-  { p: 1.5, re: FAMOSI },
+  { p: 1.5, re: FAMOSI + "|" + ESCLUSIVE },
+  { p: -1, re: "(ps5|playstation 5) emulat|emulat\\w* .{0,20}ps5" }, // l'emulatore PS5 su PC gli è sempre andato piano
   { p: 1.5, re: "\\b\\d+(\\.\\d+)?%|\\b\\d{2,4} ?fps\\b|\\b\\d+x\\b|\\b(double|triple|massive)\\b" },
   { p: 1.5, re: "\\brtx ?(20|30|40|2000|3000)|\\bgtx\\b|\\brx ?(5|6|7)\\d{3}|\\b8 ?gb\\b|old(er)? (gpus?|cards?|graphics)|classic pc games" },
   { p: 1, re: "\\bfree\\b(?! to| play)|open[- ]source" },
@@ -125,13 +126,11 @@ const SPINTE = [
   { p: 1, re: "path[- ]tracing|jailbr|hypervisor|cracked|windows (now )?runs|first[- ]person vr" },
   { p: -1, re: "in the works|working on|early (development|alpha)|\\bplans?\\b|could\\b|\\brumou?r|reportedly.{0,20}(plan|work)" },
   { p: -1, re: "\\bv?\\d+\\.\\d+\\.\\d+\\b|\\bupdate \\d|\\b(recompiled|port|mod|emulator) v?\\d+\\.\\d" }, // aggiornamenti minori: le versioni nuove, da sole, non smuovono nessuno
-  { p: -1, re: "nintendo switch 2|\\bswitch 2\\b" }, // la Switch 2 bucata, da sola, va piano con questo pubblico (Bloodborne: sotto ogni mediana)
+  { p: -1, re: "^(?!.*\\b(ps5|playstation|xbox|pc)\\b).*switch 2" }, // la Switch 2 bucata, da sola, va piano con questo pubblico (Bloodborne: sotto ogni mediana)
 ];
 
 const MAI_RE = rx(MAI);
-const FAMOSI_RE = rx(FAMOSI);
-const NOTI_RE = rx(NOTI);
-const TETTO_NOTI = 6; // sotto la soglia «subito» di impostazioni.js
+const VECCHIE_RE = rx(VECCHIE);
 const PRONTI = TEMI.map((t) => ({ t, serve: t.serve.map(rx), no: t.no ? rx(t.no) : null }));
 const SPINTE_RE = SPINTE.map((s) => ({ p: s.p, re: rx(s.re) }));
 
@@ -139,13 +138,15 @@ const SPINTE_RE = SPINTE.map((s) => ({ p: s.p, re: rx(s.re) }));
 function valuta(titolo) {
   const s = String(titolo || "").replace(/[’‘]/g, "'");
   if (MAI_RE.test(s)) return null;
+  // console vecchie: fuori da tutti i temi, a meno che nel titolo ci sia anche una console di adesso
+  if (VECCHIE_RE.test(s) && !/\bps5\b|playstation 5|switch 2|xbox series/i.test(s)) return null;
   const spinta = SPINTE_RE.reduce((a, x) => a + (x.re.test(s) ? x.p : 0), 0);
   let best = null;
   for (const { t, serve, no } of PRONTI) {
     if (no && no.test(s)) continue;
     if (!serve.every((r) => r.test(s))) continue;
-    let punti = t.punti + spinta;
-    if (NOTI_RE.test(s) && !FAMOSI_RE.test(s)) punti = Math.min(punti, TETTO_NOTI);
+    if (t.prova && !t.prova(s)) continue;
+    const punti = t.punti + spinta;
     if (!best || punti > best.punti) best = { id: t.id, nome: t.nome, punti, alGiorno: t.alGiorno };
   }
   return best;

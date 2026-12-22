@@ -50,16 +50,16 @@ module.exports = {
     versioni: { attivo: true, primi: 2, etaOre: 4, soloSalti: true },
   },
 
-  // Dal 22-12-2026 il canale non pubblica più per parole chiave ma per temi: quali sono, quanto valgono e quanti post
-  // al giorno possono fare sta in temi.js (pesi presi dai dati di Instagram, TikTok, YouTube, Facebook e Telegram).
-  // Ogni notizia prende un punteggio:
-  //   da «subito» in su esce appena arriva, con la notifica;
-  //   da «attesa» in su aspetta: alle ore in «appuntamenti» (ora italiana) esce solo la migliore, senza suono;
-  //   sotto «attesa» non esce.
-  soglie: { subito: 6.5, attesa: 4.5 },
-  appuntamenti: [13, 20],
-  // Mai due notizie attaccate: almeno questi minuti tra una e l'altra (PortWatch e i video YouTube non contano).
-  pausaMinuti: 60,
+  // Dal 22-12-2026 il canale non pubblica più per parole chiave ma per temi: quali sono e quanto valgono sta in temi.js
+  // (pesi presi dai dati di Instagram, TikTok, YouTube, Facebook e Telegram). Ogni notizia prende un punteggio:
+  //   da «attesa» in su esce appena arriva; da «subito» in su suona anche la notifica; sotto non esce.
+  soglie: { subito: 6.5, attesa: 5.5 },
+  // Freni spenti da Christian il 22-12-2026: «devono essere istantanee le notizie».
+  //   appuntamenti: [13, 20] = quelle senza notifica aspettano quelle ore ed esce solo la migliore
+  //   pausaMinuti: 60 = almeno un'ora tra una notizia e l'altra · limitePerTema: true = usa «alGiorno» di temi.js
+  appuntamenti: [],
+  pausaMinuti: 0,
+  limitePerTema: false,
 
   // Le testate «spia» (IGN, Kotaku, GamesRadar, Wccftech, Push Square, Ars Technica...) in Guach News servono solo a
   // capire quanto è diffusa una notizia. Nel canale possono anche pubblicarla, ma solo se rientra in un tema
@@ -75,8 +75,9 @@ module.exports = {
   fontiEscluse: ["reddit"],
 
   // Quante notizie al massimo: per ogni giro (ogni 15 minuti circa) e al giorno (da mezzanotte, ora italiana).
-  massimoPerGiro: 1,
-  massimoAlGiorno: 6,
+  // 0 = nessun limite al giorno. Quello per giro è solo una sicura: se una fonte impazzisce non riempie il canale.
+  massimoPerGiro: 3,
+  massimoAlGiorno: 0,
 
   // Una notizia si pubblica solo se è uscita da meno di queste ore.
   etaMassimaOre: 18,

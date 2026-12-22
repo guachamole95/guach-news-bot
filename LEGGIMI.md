@@ -15,22 +15,22 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
 
 - **I temi (dal 22-12-2026).** Prima il bot cercava parole («port», «mod», «hack») e faceva passare anche i caricabatterie «triple port». Adesso ogni titolo deve rientrare in un tema, e ogni tema ha un peso preso dai dati dei social (Instagram, TikTok, YouTube, Facebook, Telegram):
 
-  | Tema | Cosa ci entra | Al giorno |
-  | --- | --- | --- |
-  | ⚡ Più FPS, gratis | mod e programmi gratuiti che danno FPS, DLSS/FSR, meno VRAM, meno scatti | 2 |
-  | 🎮 GTA 6 su PC | port, mod e multiplayer, non le classifiche «le 10 mod migliori» | 2 |
-  | 🕹 Gira dove non dovrebbe | port dei fan ed emulatori, solo con un gioco che conosce chiunque (liste FAMOSI e NOTI in `temi.js`) | 2 |
-  | 🔓 Console bucate | jailbreak ed exploit veri di PS5, Xbox e Switch 2, non gli aggiornamenti di sistema | 2 |
-  | ⚖️ Guerra ai modder | DMCA, diffide, Denuvo craccato | 1 |
-  | 🤯 Ma chi gliel'ha chiesto | Doom sull'interruttore della luce, Windows su un PC di 30 anni fa | 1 |
-  | 🧩 La mod del giorno | path tracing, multiplayer o stravolgimenti di giochi famosi | 1 |
-  | 🪟 Occhio al vostro PC | aggiornamenti di Windows e driver che rompono (o aggiustano) qualcosa | 1 |
+  | Tema | Cosa ci entra |
+  | --- | --- |
+  | ⚡ Più FPS, gratis | mod e programmi gratuiti che danno FPS, DLSS/FSR, meno VRAM, meno scatti |
+  | 🎮 GTA 6 su PC | port, mod e multiplayer, non le classifiche «le 10 mod migliori» |
+  | 🕹 Gira dove non dovrebbe | solo port tra console di adesso e PC: giochi PS5, Xbox Series e Switch 2 dove non dovrebbero girare. Niente console né giochi vecchi |
+  | 🔓 Console bucate | jailbreak ed exploit veri di PS5, Xbox e Switch 2, non le console vecchie né gli aggiornamenti di sistema |
+  | ⚖️ Guerra ai modder | DMCA, diffide, Denuvo craccato |
+  | 🤯 Ma chi gliel'ha chiesto | Doom sull'interruttore della luce, Windows su un PC di 30 anni fa |
+  | 🧩 La mod del giorno | path tracing, multiplayer o stravolgimenti di giochi famosi |
+  | 🪟 Occhio al vostro PC | aggiornamenti di Windows e driver che rompono (o aggiustano) qualcosa |
 
-- **Quando escono.** Ogni notizia ha un punteggio: tema + spinte (gioco famoso, numeri, schede vecchie, gratis) + quante testate ne parlano. Da 6,5 in su esce **subito, con la notifica**; tra 4,5 e 6,5 aspetta, e alle **13** e alle **20** esce solo la migliore, **senza suono**; sotto non esce. Solo notizie uscite da meno di 18 ore.
-- Temi, parole e pesi sono in `temi.js`; soglie, orari e limiti in `impostazioni.js`.
+- **Quando escono.** Appena arrivano, a qualsiasi ora: il bot guarda ogni 15 minuti circa. Ogni notizia ha un punteggio: tema + spinte (gioco famoso, numeri, schede vecchie, gratis) + quante testate ne parlano. Da 5,5 in su esce, da 6,5 in su suona anche la notifica, sotto non esce. Solo notizie uscite da meno di 18 ore.
+- Temi, parole e pesi sono in `temi.js`; soglie e limiti in `impostazioni.js`.
 - Se più testate danno la stessa notizia esce una volta sola, e sotto c'è scritto quante ne parlano.
 - **Niente link per scaricare** giochi, ROM o repack. Se il link della notizia, o un link dentro un post di Pirat_Nation, porta a un sito di download, la notizia non esce. La notizia *sulla* scena passa, il download no.
-- Al massimo **6 notizie al giorno** (da mezzanotte, ora italiana), una per giro e con almeno un'ora tra una e l'altra. I video YouTube e PortWatch non contano nel limite.
+- **Nessun limite al giorno** (dal 22-12-2026). Ogni giro ne manda al massimo 3, le altre al giro dopo: è solo una sicura, se una fonte impazzisce.
 - Dalle 23 alle 8 le notizie forti escono lo stesso, ma **senza suono di notifica** (come PortWatch e i video YouTube). Per farle aspettare fino alle 8: `notteAspetta: true` in `impostazioni.js`.
 - Al primo avvio non pubblica tutto l'arretrato, solo le 2 notizie più forti.
 - **Radar GitHub (spento dal 18-12-2026):** quando un progetto della scena esce con una versione stabile nuova (kaiHEN, Kstuff-ng, Kstuff-lite, etaHEN, GoldHEN, Atmosphère, hekate, shadPS4, Luac0re), esce un post con nome, versione e fino a 3 novità prese dalle note (prima la riga sui firmware, se c'è). **Senza link**: il canale non porta ai download. Beta, rc e nightly non escono; al massimo 4 post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di 6 ore; se la stessa versione è già uscita come notizia di una testata non la ripete. La lista è in sources.js (role "radar").

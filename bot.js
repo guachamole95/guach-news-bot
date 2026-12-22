@@ -516,7 +516,8 @@ async function main() {
     }
   }
 
-  // quante ne posso mandare: un limite al giorno in tutto e uno per tema, e mai due notizie attaccate
+  // quante ne posso mandare. Dal 22-12-2026 niente limiti al giorno, pause o appuntamenti: le notizie escono appena arrivano.
+  // I freni restano pronti in impostazioni.js (massimoAlGiorno, limitePerTema, pausaMinuti, appuntamenti), spenti.
   const midnight = romeMidnight(NOW);
   const mine = state.storie.filter((r) => r.inviato && r.titolo);
   const today = mine.filter((r) => r.t >= midnight);
@@ -527,13 +528,13 @@ async function main() {
   const themeMax = Object.fromEntries(TEMI.TEMI.map((t) => [t.id, t.alGiorno]));
   // di notte le notizie aspettano: quelle forti escono dalle 8, con la notifica (PortWatch e i video escono come prima)
   const night = CFG.notteAspetta && quietNow() && !firstRun;
-  let quota = paused || night ? 0 : firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, Math.max(0, CFG.massimoAlGiorno - today.length));
-  // gli appuntamenti: alle 13 e alle 20 (entro 3 ore) esce la migliore di quelle in attesa
+  let quota = paused || night ? 0 : firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, CFG.massimoAlGiorno ? Math.max(0, CFG.massimoAlGiorno - today.length) : Infinity);
+  // gli appuntamenti, se ce ne sono: a quelle ore (entro 3 ore) esce la migliore di quelle in attesa
   const hour = romeHour(NOW);
   const dayKey = new Date(midnight + 12 * H).toISOString().slice(0, 10);
   const done = new Set(state.appuntamenti || []);
   let slot = (CFG.appuntamenti || []).find((h) => hour >= h && hour < h + 3 && !done.has(`${dayKey}@${h}`));
-  const canGo = (st) => (perTheme[st.section] || 0) < themeMax[st.section] && (st.strong || slot !== undefined);
+  const canGo = (st) => (!CFG.limitePerTema || (perTheme[st.section] || 0) < themeMax[st.section]) && (st.strong || !(CFG.appuntamenti || []).length || slot !== undefined);
   log(`Notizie nuove da canale: ${fresh_.length} (forti: ${fresh_.filter((x) => x.strong).length}) · già uscite oggi (da mezzanotte): ${today.length} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}${paused ? " (pausa tra una notizia e l'altra)" : ""}${night ? " (di notte aspettano)" : ""}${slot !== undefined ? ` · appuntamento delle ${slot}` : ""}`);
 
   const sentNow = [];
