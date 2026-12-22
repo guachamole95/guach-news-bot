@@ -42,59 +42,52 @@ module.exports = {
     // I build in «burst» (tante segnalazioni arrivate di colpo) non fanno mai scattare un annuncio.
     confermaMinuti: 60,
     confermaGiri: 3,
-    massimoAlGiorno: 3,
+    massimoAlGiorno: 8,
     escludiNotizie: "^New on PortWatch",
     // Nuove versioni (release di GitHub) dei primi N della classifica. Le versioni di prova (pre, rc, beta) no.
     // etaOre: quando un progetto entra tra i primi, pubblico la sua ultima versione solo se è uscita da meno di queste ore.
-    // soloSalti: escono la 0.8.0 e la 0.9.0, non la 0.8.1 (dal 22-12-2026: i ritocchi non li guardava più nessuno).
-    versioni: { attivo: true, primi: 2, etaOre: 4, soloSalti: true },
+    versioni: { attivo: true, primi: 3, etaOre: 4 },
   },
 
-  // Dal 22-12-2026 il canale non pubblica più per parole chiave ma per temi: quali sono e quanto valgono sta in temi.js
-  // (pesi presi dai dati di Instagram, TikTok, YouTube, Facebook e Telegram). Ogni notizia prende un punteggio:
-  //   da «attesa» in su esce appena arriva; da «subito» in su suona anche la notifica; sotto non esce.
-  soglie: { subito: 6.5, attesa: 5.5 },
-  // Freni spenti da Christian il 22-12-2026: «devono essere istantanee le notizie».
-  //   appuntamenti: [13, 20] = quelle senza notifica aspettano quelle ore ed esce solo la migliore
-  //   pausaMinuti: 60 = almeno un'ora tra una notizia e l'altra · limitePerTema: true = usa «alGiorno» di temi.js
-  appuntamenti: [],
-  pausaMinuti: 0,
-  limitePerTema: false,
+  // Sezioni di Guach News che finiscono nel canale.
+  sezioni: ["hack", "modport"],
 
+  // Dal 18-12-2026, per ora: nel canale escono solo le notizie sui port di GTA (il titolo deve parlare di GTA E di un
+  // port). PortWatch e i video YouTube escono come prima. Per tornare a tutte le notizie di hack e mod: soloTitoli: [].
+  soloTitoli: [
+    "\\bgta|grand theft auto",
+    "\\bports?\\b|\\bported\\b|\\bporting\\b|portwatch|recomp|decomp|emulat|leonida|\\bplayable\\b|\\bruns? on\\b|\\brunning on\\b|\\bboots?\\b",
+  ],
   // Le testate «spia» (IGN, Kotaku, GamesRadar, Wccftech, Push Square, Ars Technica...) in Guach News servono solo a
-  // capire quanto è diffusa una notizia. Nel canale possono anche pubblicarla, ma solo se rientra in un tema
+  // capire quanto è diffusa una notizia. Nel canale possono anche pubblicarla, ma solo per mod, port, hack e scena
   // e solo se uscita da meno di etaMassimaOre (il 15-12 i siti della scena erano fermi e il bot non trovava niente).
   spieNelCanale: true,
   // Fonti in più, solo per il bot (stesso formato di sources.js).
   fontiExtra: [
     { id: "wololo", name: "Wololo", url: "https://wololo.net/feed/", role: "main", cats: ["hack"] },
-    { id: "gol", name: "GamingOnLinux", url: "https://www.gamingonlinux.com/article_rss.php", role: "main", cats: ["giochi"] },
   ],
 
   // Le fonti che il bot NON legge (id presi da sources.js). Reddit blocca i server di GitHub.
   fontiEscluse: ["reddit"],
 
   // Quante notizie al massimo: per ogni giro (ogni 15 minuti circa) e al giorno (da mezzanotte, ora italiana).
-  // 0 = nessun limite al giorno. Quello per giro è solo una sicura: se una fonte impazzisce non riempie il canale.
   massimoPerGiro: 3,
-  massimoAlGiorno: 0,
+  massimoAlGiorno: 12,
 
   // Una notizia si pubblica solo se è uscita da meno di queste ore.
-  etaMassimaOre: 18,
+  etaMassimaOre: 12,
 
   // Al primo avvio il bot non pubblica tutto l'arretrato: solo le notizie più forti, fino a questo numero.
   primoGiro: 2,
 
-  // Di notte (ora italiana) le notizie forti escono lo stesso, ma senza suono di notifica.
-  // Con notteAspetta: true invece restano in fila ed escono dalle 8 in poi (spento da Christian il 22-12-2026).
+  // Di notte le notizie escono lo stesso, ma senza suono di notifica (ora italiana).
   notteSilenziosa: { da: 23, a: 8 },
-  notteAspetta: false,
 
   // Nuove versioni dei progetti della scena su GitHub (kaiHEN, etaHEN, GoldHEN, Y2JB...): nome, versione e novità,
   // SENZA link (il canale non porta ai download). Solo versioni stabili: niente beta, rc, nightly. Al massimo
   // massimoAlGiorno post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di etaOre.
   // La lista dei progetti è in sources.js (role: "radar"). Per spegnerlo: false.
-  radarGitHub: false, // spento il 18-12-2026: le versioni nuove, da sole, non interessano a nessuno
+  radarGitHub: false, // spento il 18-12-2026: per ora nel canale solo i port di GTA
   radar: { massimoAlGiorno: 4, etaOre: 6, finestraOre: 48 },
 
   // Titoli che non sono notizie da canale anche se parlano di mod o port (moderatori, recensioni, trailer, connettori dei PC...).

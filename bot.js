@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Bot Guach News per il canale Telegram di Guach a Mole.
-   Legge le stesse fonti di Guach News (sources.js) con lo stesso motore (engine.js), tiene solo le notizie che
-   rientrano nei temi del canale (temi.js) e le pubblica con titolo originale e link.
+   Legge le stesse fonti di Guach News (sources.js) con lo stesso motore (engine.js), tiene solo le notizie
+   di hack, scena, mod e port e le pubblica nel canale con titolo originale e link.
 
    Uso:
      node bot.js                 giro normale: legge le fonti, pubblica, salva stato.json
@@ -22,7 +22,6 @@ const vm = require("vm");
 const GN = require("./engine.js");
 GN.DOMParser = require("@xmldom/xmldom").DOMParser;
 const CFG = require("./impostazioni.js");
-const TEMI = require("./temi.js");
 
 const H = 3600000;
 const ARGS = parseArgs(process.argv.slice(2));
@@ -33,7 +32,7 @@ const CHAT = process.env.TELEGRAM_CANALE || CFG.canale;
 // il gruppo dove inoltrare i post del canale (topic News di Guach Chat)
 const GROUP = CFG.gruppo && CFG.gruppo.attivo && CFG.gruppo.chat ? CFG.gruppo : null;
 const groupLog = { ok: 0, errori: [] };
-const SECTION_LABEL = { ...Object.fromEntries(TEMI.TEMI.map((t) => [t.id, t.nome])), radar: "🛰 NUOVA VERSIONE", youtube: "🎬 NUOVO VIDEO" };
+const SECTION_LABEL = { hack: "🔓 HACK & SCENA", modport: "🧩 MOD & PORT", radar: "🛰 NUOVA VERSIONE", youtube: "🎬 NUOVO VIDEO" };
 const pct = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",") + "%";
 const num = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
 const BOT_UA = "GuachNewsBot/1.0 (RSS reader; +https://github.com/guachamole95/guach-news-bot)";
@@ -151,16 +150,14 @@ function sameStory(a, b) {
 
 /* Controllo in più, più largo di sameStory: con tante testate la stessa notizia arriva con titoli diversi
    («New PS5 update drops…» e «New PS5 Firmware Update Is Available Now»). Le parole generiche della scena non contano. */
-const GENERIC = new Set(GN.tokens("ps5 ps4 ps3 switch2 switch xbox series nintendo sony microsoft playstation homebrew jailbreak jailbroken jailbroke emulator emulators emulation port ports ported porting modder modders mod mods modding gta6 gta5 pc firmware exploit exploits hack hacks hacker hackers hacked unofficial fan made release version game console consoles player players add adds added bring brings build builds run runs running boot boots work works working support supports supported gain gains hit hits launch launches now first make makes get gets " +
-  // e nemmeno le parole tecniche: «NVIDIA» e «DLSS» in comune non fanno la stessa notizia
-  "nvidia amd radeon geforce dlss fsr xess rtx path ray tracing frame generation multi fps 4k native windows linux open source free tool support finally using brings uncapped hdr"));
+const GENERIC = new Set(GN.tokens("ps5 ps4 ps3 switch2 switch xbox series nintendo sony microsoft playstation homebrew jailbreak jailbroken jailbroke emulator emulators emulation port ports ported porting modder modders mod mods modding gta6 gta5 pc firmware exploit exploits hack hacks hacker hackers hacked unofficial fan made release version game console consoles player players add adds added bring brings build builds run runs running boot boots work works working support supports supported gain gains hit hits launch launches now first make makes get gets"));
 const FW = /\b(firmware|system software|system) update\b|\bupdate\b.{0,80}\bfirmware\b|\bfirmware\b.{0,30}\bupdate\b/i;
 const FW_PLATFORMS = ["ps5", "ps4", "ps3", "switch2", "switch", "xbox", "vita", "3ds", "wiiu"];
 function sameish(ta, tb) {
   const A = new Set(GN.tokens(ta)), B = new Set(GN.tokens(tb));
   let shared = 0, specific = 0;
   for (const w of A) if (B.has(w)) { shared++; if (!GENERIC.has(w) && !/\d/.test(w)) specific++; }
-  if (specific >= 2 || (specific >= 1 && shared >= 3 && shared / Math.min(A.size, B.size) >= 0.45)) return true;
+  if (specific >= 2 || (specific >= 1 && shared >= 3)) return true;
   if (FW.test(ta) && FW.test(tb) && FW_PLATFORMS.some((p) => A.has(p) && B.has(p))) return true;
   return false;
 }
@@ -184,7 +181,6 @@ function saveState(st) {
   lines.push(` "youtube": ${JSON.stringify(st.youtube)},`);
   lines.push(` "radar": ${JSON.stringify(st.radar)},`);
   if (st.portwatch) lines.push(` "portwatch": ${JSON.stringify(st.portwatch)},`);
-  if (st.appuntamenti) lines.push(` "appuntamenti": ${JSON.stringify(st.appuntamenti.slice(-6))},`);
   if (st.fonti) lines.push(` "fonti": ${JSON.stringify(st.fonti)},`);
   lines.push(` "storie": [`);
   st.storie.forEach((r, i) => lines.push("  " + JSON.stringify(r) + (i < st.storie.length - 1 ? "," : "")));
@@ -228,11 +224,9 @@ function quietNow() {
 function buildMessage(story) {
   const it = story.lead;
   const label = SECTION_LABEL[story.section] || "📰 NOTIZIA";
-  const chi = TEMI.perChi(story.title, it.desc);
-  let text = `<b>${esc(label)}</b>\n\n<b>${esc(story.title)}</b>\n\n${chi.length ? `🎯 ${esc(chi.join(" · "))}\n` : ""}🔗 <a href="${esc(story.link)}">${esc(story.srcName)}</a>`;
+  let text = `${label}\n\n<b>${esc(story.title)}</b>\n\n🔗 <a href="${esc(story.link)}">${esc(story.srcName)}</a>`;
   if (story.outlets >= 3) text += `\n🔥 Ne parlano ${story.outlets} testate`;
-  // la notifica suona solo per le notizie forti
-  return { text, link: story.link, id: it.id, silent: !story.strong };
+  return { text, link: story.link, id: it.id };
 }
 
 // ------------------------------------------------------------------ Telegram
@@ -262,7 +256,7 @@ async function sendPost(msg) {
   if (ARGS.uscita) {
     const f = ARGS.uscita;
     const list = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : [];
-    list.push({ text: msg.text, link: msg.link, silenzioso: quietNow() || !!msg.silent });
+    list.push({ text: msg.text, link: msg.link, silenzioso: quietNow() });
     const id = list.length;
     if (GROUP) list.push({ inoltro: id, gruppo: GROUP.chat, topic: GROUP.topic });
     fs.writeFileSync(f, JSON.stringify(list, null, 1));
@@ -272,7 +266,7 @@ async function sendPost(msg) {
     chat_id: CHAT,
     text: msg.text,
     parse_mode: "HTML",
-    disable_notification: quietNow() || !!msg.silent,
+    disable_notification: quietNow(),
     link_preview_options: msg.link ? { url: msg.link, prefer_large_media: true } : { is_disabled: true },
   });
   if (res && res.ok) await shareToGroup(res.result && res.result.message_id);
@@ -341,10 +335,13 @@ async function main() {
   const filters = GN.compileFilters(S.DEFAULT_FILTERS);
   const lowRe = new RegExp(S.LOW_VALUE, "i");
   const interestRules = GN.compileInterest(S.INTEREST_RULES);
+  const wanted = new Set(CFG.sezioni);
   const excludeTitles = new RegExp(CFG.escludiTitoli, "i");
   const attacks = CFG.escludiAttacchi ? new RegExp(CFG.escludiAttacchi, "i") : null;
   const scene = CFG.salvaScena ? new RegExp(CFG.salvaScena, "i") : null;
-  const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) };
+  // soloTitoli: se c'è, nel canale escono solo i titoli che rispondono a TUTTE le regole della lista
+  const only = (CFG.soloTitoli || []).map((r) => new RegExp(r, "i"));
+  const exclude = { test: (t) => excludeTitles.test(t) || (!!attacks && attacks.test(t) && !(scene && scene.test(t))) || only.some((r) => !r.test(t)) };
 
   const allSources = S.DEFAULT_SOURCES.concat(CFG.fontiExtra || []).filter((s) => CFG.fontiEscluse.indexOf(s.id) < 0);
   const sources = allSources.filter((s) => s.role !== "radar");
@@ -408,33 +405,32 @@ async function main() {
     GN.classify(it, s, rules, filters, lowRe);
     if (it.hidden) continue;
     it.int = GN.interest(it.title, interestRules, null);
-    it.tema = exclude.test(it.title) ? null : TEMI.valuta(it.title);
-    // le testate «spia» possono pubblicare anche loro, ma solo se rientrano in un tema e solo se fresche
-    if (CFG.spieNelCanale && s.role === "spy" && it.tema) { it.role = "main"; it.promoted = true; }
+    // le testate «spia» possono pubblicare anche loro, ma solo mod, port, hack e scena e solo se fresche
+    if (CFG.spieNelCanale && s.role === "spy" && it.tags.some((t) => wanted.has(t))) { it.role = "main"; it.promoted = true; }
     if (s.minInterest && it.role === "main" && it.int.score < s.minInterest) it.role = "spy";
     // ricordo quando ho visto la prima volta solo gli articoli che possono finire nel canale (lo stato resta piccolo)
-    if (it.role === "main" && it.tema && !state.visti[it.id]) state.visti[it.id] = it.firstSeen;
+    if (it.role === "main" && it.tags.some((t) => wanted.has(t)) && !state.visti[it.id]) state.visti[it.id] = it.firstSeen;
     news.push(it);
   }
   if (dry) {
-    // in prova: quanto sono freschi i feed e cosa rientra nei temi nelle ultime 24 ore
+    // in prova: quanto sono freschi i feed e cosa c'è di mod, port e hack nelle ultime 24 ore
     log("\nFeed (articoli · il più recente):");
     status.filter((x) => x.ok).forEach((x) => log(`  ${x.name}: ${x.n} · ${x.newest ? ((NOW - x.newest) / H).toFixed(1) + " ore fa" : "senza data"}`));
-    const day = items.filter((it) => NOW - it.time < 24 * H && it.tema);
-    log(`\nRientrano nei temi, ultime 24 ore: ${day.length}`);
-    day.sort((a, b) => b.tema.punti - a.tema.punti).forEach((it) => log(`  ${it.tema.punti.toFixed(1)} ${it.tema.id} ${((NOW - it.time) / H).toFixed(1)}h ${it.srcName} [${it.role}${it.hidden ? " · nascosta: " + it.hidden : ""}${it.low ? " · bassa" : ""}${state.visti[it.id] && state.visti[it.id] < NOW ? " · già vista" : ""}] ${it.title.slice(0, 90)}`));
+    const day = items.filter((it) => NOW - it.time < 24 * H && (it.tags || []).some((t) => wanted.has(t)));
+    log(`\nMod, port e hack delle ultime 24 ore: ${day.length}`);
+    day.sort((a, b) => b.time - a.time).forEach((it) => log(`  ${((NOW - it.time) / H).toFixed(1)}h ${it.srcName} [${it.role}${it.hidden ? " · nascosta: " + it.hidden : ""}${it.low ? " · bassa" : ""}${state.visti[it.id] && state.visti[it.id] < NOW ? " · già vista" : ""}] ${it.title.slice(0, 90)}`));
   }
   const recent = news.filter((it) => NOW - it.time < 72 * H);
   const clusters = GN.cluster(recent);
 
-  // le notizie da canale: testate principali, temi del canale, fresche
+  // le notizie da canale: testate principali, sezioni scelte, fresche
   const fresh = (it) => NOW - it.time < CFG.etaMassimaOre * H || (!it.promoted && it.firstSeen >= NOW - 2 * H && NOW - it.time < 36 * H);
   const stories = [];
   const blocked = [];
   for (const c of clusters) {
     const elig = c.items
-      .filter((it) => it.role === "main" && it.tema && !it.low && fresh(it))
-      .sort((a, b) => b.tema.punti - a.tema.punti || a.time - b.time);
+      .filter((it) => it.role === "main" && it.tags.some((t) => wanted.has(t)) && !it.low && !exclude.test(it.title) && fresh(it))
+      .sort((a, b) => b.int.score - a.int.score || a.time - b.time);
     if (!elig.length) continue;
     const local = [];
     for (const it of elig) {
@@ -462,28 +458,22 @@ async function main() {
       if (!pick) { blocked.push(st); continue; }
       st.lead = pick;
       st.src = pick.src;
-      st.section = pick.tema.id;
+      st.section = CFG.sezioni.find((t) => pick.tags.indexOf(t) >= 0) || CFG.sezioni.find((t) => c.tags.indexOf(t) >= 0);
       st.title = pick.title;
       st.link = niceLink(pick.link);
       st.srcName = pick.src === "piratnation" ? "Pirat_Nation su X" : pick.isX ? `${pick.srcName} su X` : pick.srcName;
       st.outlets = local.length === 1 ? c.outlets.length : 1 + st.alts.length;
-      // il tema decide quanto vale; se ne parlano in tanti sale un po', ma la diffusione da sola non basta mai
-      st.score = pick.tema.punti + (st.outlets >= 5 ? 2 : st.outlets >= 3 ? 1 : 0);
-      st.strong = st.score >= CFG.soglie.subito;
+      st.score = local.length === 1 ? GN.bombScore(c, NOW) : pick.int.score + 2.2 - (NOW - pick.time) / H / 8;
       stories.push(st);
     }
   }
 
   // niente doppioni con quello che è già uscito (ultimi 3 giorni)
   const recentRecords = state.storie.filter((r) => NOW - r.t < 72 * H);
-  // la stessa versione di un port già annunciata da PortWatch («Vodka 0.9.0»): non la ripeto come notizia
-  const pwSaid = (state.portwatch && state.portwatch.detti) || [];
-  const saidByPortWatch = (t) => pwSaid.some((d) => NOW - d.t < 72 * H && t.toLowerCase().includes(d.nome) && t.includes(d.ver));
   const pseudo = recentRecords.map((r) => ({ title: r.titolo, desc: "", rec: r }));
   GN._build(stories.map((s) => s.lead).concat(pseudo));
   const fresh_ = [];
   for (const st of stories) {
-    if (st.score < CFG.soglie.attesa || saidByPortWatch(st.title)) continue;
     let dup = recentRecords.find((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0));
     // nel suo gruppo c'è l'articolo già pubblicato di un'altra testata
     if (!dup) {
@@ -516,33 +506,15 @@ async function main() {
     }
   }
 
-  // quante ne posso mandare. Dal 22-12-2026 niente limiti al giorno, pause o appuntamenti: le notizie escono appena arrivano.
-  // I freni restano pronti in impostazioni.js (massimoAlGiorno, limitePerTema, pausaMinuti, appuntamenti), spenti.
-  const midnight = romeMidnight(NOW);
-  const mine = state.storie.filter((r) => r.inviato && r.titolo);
-  const today = mine.filter((r) => r.t >= midnight);
-  const lastPost = mine.reduce((m, r) => Math.max(m, r.t), 0);
-  const paused = !firstRun && NOW - lastPost < (CFG.pausaMinuti || 0) * 60000;
-  const perTheme = {};
-  today.forEach((r) => (perTheme[r.tema] = (perTheme[r.tema] || 0) + 1));
-  const themeMax = Object.fromEntries(TEMI.TEMI.map((t) => [t.id, t.alGiorno]));
-  // di notte le notizie aspettano: quelle forti escono dalle 8, con la notifica (PortWatch e i video escono come prima)
-  const night = CFG.notteAspetta && quietNow() && !firstRun;
-  let quota = paused || night ? 0 : firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, CFG.massimoAlGiorno ? Math.max(0, CFG.massimoAlGiorno - today.length) : Infinity);
-  // gli appuntamenti, se ce ne sono: a quelle ore (entro 3 ore) esce la migliore di quelle in attesa
-  const hour = romeHour(NOW);
-  const dayKey = new Date(midnight + 12 * H).toISOString().slice(0, 10);
-  const done = new Set(state.appuntamenti || []);
-  let slot = (CFG.appuntamenti || []).find((h) => hour >= h && hour < h + 3 && !done.has(`${dayKey}@${h}`));
-  const canGo = (st) => (!CFG.limitePerTema || (perTheme[st.section] || 0) < themeMax[st.section]) && (st.strong || !(CFG.appuntamenti || []).length || slot !== undefined);
-  log(`Notizie nuove da canale: ${fresh_.length} (forti: ${fresh_.filter((x) => x.strong).length}) · già uscite oggi (da mezzanotte): ${today.length} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}${paused ? " (pausa tra una notizia e l'altra)" : ""}${night ? " (di notte aspettano)" : ""}${slot !== undefined ? ` · appuntamento delle ${slot}` : ""}`);
+  // quante ne posso mandare
+  const sentToday = state.storie.filter((r) => r.inviato && r.t >= romeMidnight(NOW)).length;
+  let quota = firstRun ? CFG.primoGiro : Math.min(CFG.massimoPerGiro, Math.max(0, CFG.massimoAlGiorno - sentToday));
+  log(`Notizie nuove da canale: ${fresh_.length} · già uscite oggi (da mezzanotte): ${sentToday} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}`);
 
   const sentNow = [];
   let failed = null;
   for (const st of fresh_) {
-    if (dry) log(`\n  ${st.score.toFixed(1)} ${st.strong ? "SUBITO " : "ATTESA "} ${st.section.padEnd(8)} ${st.title.slice(0, 110)} (${st.srcName}${st.outlets > 1 ? ", " + st.outlets + " testate" : ""})`);
-    if (quota <= 0) { if (dry) continue; break; }
-    if (!canGo(st)) continue;
+    if (quota <= 0) break;
     const msg = buildMessage(st);
     if (dry) {
       log("\n--- PUBBLICHEREI" + (quietNow() ? " (senza suono)" : "") + "\n" + msg.text.replace(/<[^>]+>/g, "") + "\n    " + st.link);
@@ -551,9 +523,7 @@ async function main() {
     }
     const res = await sendPost(msg);
     if (res && res.ok) {
-      perTheme[st.section] = (perTheme[st.section] || 0) + 1;
-      if (!st.strong && slot !== undefined) { state.appuntamenti = (state.appuntamenti || []).concat(`${dayKey}@${slot}`); slot = undefined; }
-      state.storie.push({ lead: st.lead.id, ids: st.ids.slice(0, 40), titolo: st.title, fonte: st.src, tema: st.section, t: NOW, inviato: true, msg: res.result && res.result.message_id });
+      state.storie.push({ lead: st.lead.id, ids: st.ids.slice(0, 40), titolo: st.title, fonte: st.src, t: NOW, inviato: true, msg: res.result && res.result.message_id });
       sentNow.push(st);
       quota--;
       log(`  ✓ pubblicata: ${st.title.slice(0, 100)}`);
@@ -840,9 +810,7 @@ async function doPortWatch(state, dry) {
       const known = pw.rel[r.repo];
       const seen = new Set(known ? known.ids : []);
       const fresh = rels.filter((x) => !seen.has(x.id));
-      // soloSalti: la 0.8.0 sì, la 0.8.1 no
-      const patch = (x) => V.soloSalti && /\d+\.\d+\.0*[1-9]\d*/.test(x.tag);
-      const stable = fresh.filter((x) => !PRERELEASE.test(x.tag) && !PRERELEASE.test(x.title) && !patch(x));
+      const stable = fresh.filter((x) => !PRERELEASE.test(x.tag) && !PRERELEASE.test(x.title));
       // la prima volta che vedo un progetto pubblico solo l'ultima versione e solo se è appena uscita
       const maxAge = (known ? 48 : V.etaOre || 4) * H;
       const rel = stable.find((x) => NOW - x.time <= maxAge);
@@ -857,7 +825,6 @@ async function doPortWatch(state, dry) {
         // se oggi non può uscire (limite del giorno o Telegram giù) la riprovo al prossimo giro, entro 48 ore
         undo: () => { if (pw.rel[repo]) pw.rel[repo].ids = pw.rel[repo].ids.filter((x) => x !== relId); },
         label: `versione: ${r.name} ${rel.tag}`,
-        detto: { nome: r.name.toLowerCase().split(/[\s-]/)[0], ver: rel.tag.replace(/^v/i, "").replace(/(\.0)+$/, "") },
         link: site,
         text: `🆕 <b>GTA 6 SU PC · NUOVA VERSIONE</b>\n\n<b>${esc(info.title)}</b>\n\nÈ uscita la nuova versione di <b>${esc(r.name)}</b>, ${ordinal[i] || i + 1 + "°"} nella classifica di PortWatch (${pct(r.score)}, RT ${r.mode}${fps}).${news}${footer}`,
       });
@@ -906,7 +873,6 @@ async function doPortWatch(state, dry) {
       out.sent.push(msg.label);
       out.events.push(msg.label);
       pw.sent.push(NOW);
-      if (msg.detto) pw.detti = (pw.detti || []).filter((d) => NOW - d.t < 72 * H).concat(Object.assign({ t: NOW }, msg.detto));
       quota--;
       done_.add(msg);
       log(`  ✓ PortWatch: ${msg.label}`);
@@ -1021,7 +987,7 @@ function writeSummary(status, total, fresh_, sent, dry, failed, ytSent, pw) {
   }
   if (pw && pw.versions && pw.versions.length) lines.push(`- 🆕 Versioni dei primi in classifica: ${pw.versions.join(" · ")}`);
   if (pw && pw.events && pw.events.length) lines.push(`- PortWatch, ${dry ? "pubblicherebbe" : "pubblicati"}: ${pw.events.join(" · ")}`);
-  lines.push(`- Notizie nuove nei temi del canale: **${fresh_.length}**, di cui forti: **${fresh_.filter((x) => x.strong).length}**`);
+  lines.push(`- Notizie nuove di hack, scena, mod e port: **${fresh_.length}**`);
   if (!dry) lines.push(`- Pubblicate adesso: **${sent.length}**`);
   if (!dry && GROUP && (groupLog.ok || groupLog.errori.length)) lines.push(`- 📣 Inoltrati nel gruppo (topic News): **${groupLog.ok}**`);
   if (groupLog.errori.length) lines.push(`- ⚠️ **Inoltro nel gruppo non riuscito:** ${groupLog.errori.join(" · ")}`);
