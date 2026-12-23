@@ -141,9 +141,13 @@ const PLATFORMS = [["ps5", /\bps5\b|playstation 5/i], ["ps4", /\bps4\b|playstati
   ["xbox", /\bxbox\b/i], ["3ds", /\b3ds\b/i]];
 const platforms = (t) => new Set(PLATFORMS.filter(([, re]) => re.test(t)).map(([k]) => k));
 const disjoint = (a, b) => a.size > 0 && b.size > 0 && ![...a].some((v) => b.has(v));
-/* versioni o console diverse ("PS4 13.00" e "PS5 14.40") = notizie diverse, anche se le parole si somigliano */
+/* Che cosa è successo: una rimozione legale non è mai la stessa notizia di una versione nuova, anche se parlano tutte e
+   due di Vodka e GTA 6 su PC (il 22-12-2026 la rimozione di Vodka era passata per un doppione di «Vodka 0.9.0»). */
+const LEGALE = /\bdmca|takedown|\btak(?:es?|en|ing) down|\btook down|cease[- ]and[- ]desist|lawsuit|\bsu(?:es|ed|ing)\b|shut(?:s|ting)? down|\bnuke[sd]?\b|disable[sd]? .{0,30}repo|(?:removed|removes|gone|vanish(?:es|ed)?|disappear(?:s|ed)?|wipe[sd]?|pull(?:s|ed)?|kicked) .{0,20}(?:from|off) github/i;
+const altroFatto = (a, b) => LEGALE.test(a) !== LEGALE.test(b);
+/* versioni, console o fatti diversi ("PS4 13.00" e "PS5 14.40") = notizie diverse, anche se le parole si somigliano */
 function conflict(a, b) {
-  return disjoint(versions(a.title), versions(b.title)) || disjoint(platforms(a.title), platforms(b.title));
+  return altroFatto(a.title, b.title) || disjoint(versions(a.title), versions(b.title)) || disjoint(platforms(a.title), platforms(b.title));
 }
 function sameStory(a, b) {
   return GN._pair(a, b) > 0 && !conflict(a, b);
@@ -488,7 +492,8 @@ async function main() {
       const who = TEMI.servizio(st.title);
       if (recentRecords.some((r) => r.tema === "giu" && NOW - r.t < 18 * H && TEMI.servizio(r.titolo) === who) || fresh_.some((x) => x.section === "giu" && TEMI.servizio(x.title) === who)) continue;
     }
-    let dup = recentRecords.find((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0));
+    // (un articolo finito per sbaglio nella scheda di un altro fatto non vale come già pubblicato)
+    let dup = recentRecords.find((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0) && !(r.lead !== st.lead.id && altroFatto(st.title, r.titolo)));
     // nel suo gruppo c'è l'articolo già pubblicato di un'altra testata
     if (!dup) {
       const inCluster = new Map(st.cluster.items.map((i) => [i.id, i]));
