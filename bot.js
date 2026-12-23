@@ -144,7 +144,11 @@ const disjoint = (a, b) => a.size > 0 && b.size > 0 && ![...a].some((v) => b.has
 /* Che cosa è successo: una rimozione legale non è mai la stessa notizia di una versione nuova, anche se parlano tutte e
    due di Vodka e GTA 6 su PC (il 22-12-2026 la rimozione di Vodka era passata per un doppione di «Vodka 0.9.0»). */
 const LEGALE = /\bdmca|takedown|\btak(?:es?|en|ing) down|\btook down|cease[- ]and[- ]desist|lawsuit|\bsu(?:es|ed|ing)\b|shut(?:s|ting)? down|\bnuke[sd]?\b|disable[sd]? .{0,30}repo|(?:removed|removes|gone|vanish(?:es|ed)?|disappear(?:s|ed)?|wipe[sd]?|pull(?:s|ed)?|kicked) .{0,20}(?:from|off) github/i;
-const altroFatto = (a, b) => LEGALE.test(a) !== LEGALE.test(b);
+/* …e un port che torna dopo la rimozione è un'altra notizia ancora (il 23-12-2026 «Take-Two Shuts Down VODKA, But Version
+   0.9.1 Is Already Out» era passata per una ripetizione della rimozione). Vale solo per i port di GTA 6. */
+const RITORNO = /\b(?:is|are|comes?|goes|already) back\b|\bback (?:online|up|with|on)\b|\breturn(?:s|ed)?\b|resurfac|reappear|comeback|already (?:out|available)|new version|(?:hours|days?) (?:later|after)|\bmoves? to\b|(?:its|their|his|own) (?:own )?server|still (?:alive|available|up)|didn.?t stop|surviv/i;
+const GTA = /\bgta ?(?:6|vi)\b|grand theft auto (?:6|vi)\b|\bvodka\b/i;
+const altroFatto = (a, b) => LEGALE.test(a) !== LEGALE.test(b) || (GTA.test(a) && GTA.test(b) && RITORNO.test(a) !== RITORNO.test(b));
 /* versioni, console o fatti diversi ("PS4 13.00" e "PS5 14.40") = notizie diverse, anche se le parole si somigliano */
 function conflict(a, b) {
   return altroFatto(a.title, b.title) || disjoint(versions(a.title), versions(b.title)) || disjoint(platforms(a.title), platforms(b.title));

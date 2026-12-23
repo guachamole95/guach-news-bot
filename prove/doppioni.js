@@ -8,7 +8,15 @@ const si = ["Take-Two DMCAs popular Vodka GTA 6 PC port and 2,441 GitHub repos i
 const no = ["GTA 6 PC Port Vodka 0.9.0 Improves Frame Pacing & Reduces Stutters", "GTA 6 runs at up to 45 FPS on Steam Deck",
   "Xbox Live Servers Are Going Down Across Console, PC & Mobile", "Windows games are running on PS5 consoles", "Vodka 1.0 released on GitHub"];
 let male = 0;
+const pezzo = src.slice(src.indexOf("const LEGALE ="), src.indexOf("/* versioni, console o fatti diversi"));
+const altroFatto = new Function(pezzo + "; return altroFatto;")();
+const RIMOZIONE = "Take-Two DMCAs popular Vodka GTA 6 PC port and 2,441 GitHub repos in new takedown", TORNATA = "Take-Two Shuts Down GTA 6 PC Port VODKA, But Version 0.9.1 Is Already Out";
+const ritorni = [TORNATA, "GTA 6 PC Port VODKA Is Back With an Update Less Than a Day After Take-Two's Takedown", "GTA VI PC Vodka Port Shut Down - A New Version Launched Hours Later"];
+const rimozioni = [RIMOZIONE, "VODKA's unofficial GTA VI PC port disappears from GitHub after Take-Two DMCA notice", "Take-Two Targets GTA VI Port In 2,441-Repository Takedown", "Take-Two DMCA Takes Down GTA 6 PC Port Vodka and 2,441 GitHub Repos"];
+for (const t of ritorni) { if (!altroFatto(t, RIMOZIONE)) { male++; console.log("il ritorno passa per la rimozione:", t); } if (altroFatto(t, TORNATA)) { male++; console.log("due ritorni uguali presi per diversi:", t); } }
+for (const t of rimozioni) { if (altroFatto(t, RIMOZIONE)) { male++; console.log("due rimozioni uguali prese per diverse:", t); } }
 for (const t of si) if (!L.test(t)) { male++; console.log("non riconosciuta come rimozione:", t); }
 for (const t of no) if (L.test(t)) { male++; console.log("presa per una rimozione:", t); }
-console.log(`${si.length + no.length - male} giusti su ${si.length + no.length}`);
+const tot = si.length + no.length + ritorni.length * 2 + rimozioni.length;
+console.log(`${tot - male} giusti su ${tot}`);
 process.exit(male ? 1 : 0);
