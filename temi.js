@@ -3,6 +3,7 @@
    «node prove/gusti.js» e controllare che siano ancora tutti giusti.
 
    Sì: port di GTA 6 su PC (versioni nuove comprese), diffide ai modder, FPS gratis, Windows che migliora per i giochi,
+   programmi gratis per chi gioca su PC, SteamOS su NVIDIA (questi due aggiunti con il suo sì il 23-12-2026),
    PS5 che fa girare roba d'altri, servizi giù, hardware da PC finito in mano a un matto (Raspberry, RAM a 5 dollari).
    No: gossip e record su GTA 6, mod di GTA 6 su console, prezzi e ritorni di schede, driver, Denuvo, giochi e console
    vecchi, Switch 2 che fa girare altro, post dei social, brevetti, mod di un gioco solo.
@@ -48,10 +49,26 @@ const TEMI = [
     id: "fps", nome: "⚡ PIÙ FPS, GRATIS", suona: true,
     serve: [
       "\\bdlss|\\bfsr\\b|\\bxess\\b|frame[- ]gen|multi[- ]?frame|frame warp|\\breflex\\b|upscal|\\d+% .{0,14}(fps|perform|faster)|\\bfps\\b.{0,20}(gain|boost|increase|uplift|unlock)|(gain|boost|more|higher|extra|double|triple|massive) .{0,12}fps|(performance|fps) (gain|boost|uplift)|\\bphysx\\b|\\bvram\\b|quick resume",
-      "\\bmod(s|der|ders|ded)?\\b|\\bfree\\b|open[- ]source|unofficial|developer (fixes|fixed)|without optiscaler|no optiscaler|github",
+      "\\bmod(s|der|ders|ded)?\\b|\\bfree\\b|open[- ]source|unofficial|developer (fixes|fixed)|without optiscaler|no optiscaler|\\bunlocker\\b|unsupported games|github",
     ],
     // un gioco solo non basta, e le mod che gli FPS li tolgono nemmeno
     no: GTA6 + "|(path|ray)[- ]tracing mod|\\bpc port\\b|recompiled|decomp|emulator|cuts? an? (rtx|rx)|from \\d+ fps to|no extra performance|free[- ]to[- ]play|goes free|pinpoint|measur|unity|unreal|plugin|cloud",
+  },
+  {
+    // 23-12-2026: programmi gratis che servono a chi gioca su PC (Stuttometer), non solo quelli che danno FPS
+    id: "tool", nome: "🧰 GRATIS PER IL VOSTRO PC", suona: false,
+    serve: [
+      "open[- ]source|\\bfree\\b|community[- ]made|fan[- ]made",
+      "\\b(tool|utility|app|program|software)\\b",
+      "stutter|\\bfps\\b|\\bpc gam(es?|ers?|ing)\\b|frame[- ]?(rates?|times?|pacing)|shader|\\bvram\\b|input lag|loading times",
+    ],
+    no: GTA6 + "|\\bmacs?\\b|linux|android|iphone|\\bios\\b|game pass|\\btrial\\b|free[- ]to[- ]play|goes free|free games?|giveaway|\\bai\\b|cheat|\\bhack|emulat|mod manager|wallpaper|no longer free|\\bdevs?\\b|developers?\\b|unreal|unity|godot|plugin|\\bpay\\b|were free|new look|software update|\\bps[45]\\b|playstation|\\bxbox\\b|switch 2|microsoft's",
+  },
+  {
+    // 23-12-2026: SteamOS che gira sulle schede NVIDIA. Una notizia ogni due giorni: ne parlano tutti con titoli diversi
+    id: "steamos", nome: "🐧 STEAMOS SU NVIDIA", suona: false, unaOgniOre: 48,
+    serve: ["\\bsteamos\\b", "nvidia|geforce|\\brtx\\b|\\bgtx\\b", "enables?|can now|\\bnow (runs?|works?|supports?|boots?|available)|supports?\\b|\\bruns?\\b|performance"],
+    no: "closer|\\bhints?\\b|working on|\\bcould\\b|\\bsoon\\b|\\byears\\b|\\bplans?\\b|won't|\\bstill (no|not|isn't)|progress|handheld|price|\\bvs\\b|versus|compared",
   },
   {
     id: "pc", nome: "🪟 IL VOSTRO PC", suona: false,
@@ -114,7 +131,7 @@ function valuta(titolo) {
     if (no && no.test(s)) continue;
     if (!serve.every((r) => r.test(s))) continue;
     if (t.prova && !t.prova(s)) continue;
-    return { id: t.id, nome: t.nome, punti: t.suona ? 7 : 6, suona: t.suona, oreMax: t.oreMax };
+    return { id: t.id, nome: t.nome, punti: t.suona ? 7 : 6, suona: t.suona, oreMax: t.oreMax, unaOgniOre: t.unaOgniOre };
   }
   return null;
 }

@@ -501,6 +501,8 @@ async function main() {
       const who = TEMI.servizio(st.title);
       if (recentRecords.some((r) => r.tema === "giu" && NOW - r.t < 18 * H && TEMI.servizio(r.titolo) === who) || fresh_.some((x) => x.section === "giu" && TEMI.servizio(x.title) === who)) continue;
     }
+    const ogni = (TEMI.TEMI.find((t) => t.id === st.section) || {}).unaOgniOre;
+    if (ogni && (recentRecords.some((r) => r.inviato && r.tema === st.section && NOW - r.t < ogni * H) || fresh_.some((x) => x.section === st.section))) continue;
     // (un articolo finito per sbaglio nella scheda di un altro fatto non vale come già pubblicato)
     let dup = recentRecords.find((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0) && !(r.lead !== st.lead.id && altroFatto(st.title, r.titolo)));
     // nel suo gruppo c'è l'articolo già pubblicato di un'altra testata
