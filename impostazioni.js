@@ -90,6 +90,10 @@ module.exports = {
   notteSilenziosa: { da: 23, a: 8 },
   notteAspetta: false,
 
+  // Fino a quest'ora escono solo i temi elencati (vedi temi.js) e i nuovi video; il resto, classifica di PortWatch compresa,
+  // aspetta e riparte da solo dopo. Chiesto il 23-12-2026: Vodka resta l'ultima notizia, a meno che non esca altro di forte.
+  soloForti: { fino: "2026-12-23T08:00:00+01:00", temi: ["gta", "guerra", "hack"] },
+
   // Nuove versioni dei progetti della scena su GitHub (kaiHEN, etaHEN, GoldHEN, Y2JB...): nome, versione e novità,
   // SENZA link (il canale non porta ai download). Solo versioni stabili: niente beta, rc, nightly. Al massimo
   // massimoAlGiorno post al giorno (da mezzanotte); un progetto appena aggiunto esce solo se la versione ha meno di etaOre.

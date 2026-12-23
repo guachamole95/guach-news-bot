@@ -224,6 +224,11 @@ function niceLink(link) {
 function romeHour(t) {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" }).format(new Date(t)));
 }
+/* Periodo in cui escono solo i temi più forti (impostazioni.js, soloForti). Scaduta l'ora non fa più niente. */
+function soloForti() {
+  const s = CFG.soloForti;
+  return s && NOW < Date.parse(s.fino) ? s : null;
+}
 function quietNow() {
   const h = romeHour(NOW), q = CFG.notteSilenziosa;
   if (!q) return false;
@@ -543,8 +548,9 @@ async function main() {
   const dayKey = new Date(midnight + 12 * H).toISOString().slice(0, 10);
   const done = new Set(state.appuntamenti || []);
   let slot = (CFG.appuntamenti || []).find((h) => hour >= h && hour < h + 3 && !done.has(`${dayKey}@${h}`));
-  const canGo = (st) => (!CFG.limitePerTema || (perTheme[st.section] || 0) < themeMax[st.section]) && (st.strong || !(CFG.appuntamenti || []).length || slot !== undefined);
-  log(`Notizie nuove da canale: ${fresh_.length} (forti: ${fresh_.filter((x) => x.strong).length}) · già uscite oggi (da mezzanotte): ${today.length} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}${paused ? " (pausa tra una notizia e l'altra)" : ""}${night ? " (di notte aspettano)" : ""}${slot !== undefined ? ` · appuntamento delle ${slot}` : ""}`);
+  const forti = soloForti();
+  const canGo = (st) => (!forti || forti.temi.includes(st.section)) && (!CFG.limitePerTema || (perTheme[st.section] || 0) < themeMax[st.section]) && (st.strong || !(CFG.appuntamenti || []).length || slot !== undefined);
+  log(`Notizie nuove da canale: ${fresh_.length} (forti: ${fresh_.filter((x) => x.strong).length}) · già uscite oggi (da mezzanotte): ${today.length} · posso mandarne: ${quota}${firstRun ? " (primo giro)" : ""}${paused ? " (pausa tra una notizia e l'altra)" : ""}${night ? " (di notte aspettano)" : ""}${forti ? ` (fino alle ${romeHour(Date.parse(forti.fino))} solo: ${forti.temi.join(", ")})` : ""}${slot !== undefined ? ` · appuntamento delle ${slot}` : ""}`);
 
   const sentNow = [];
   let failed = null;
@@ -747,7 +753,8 @@ async function doPortWatch(state, dry) {
     holding.add(key);
     const w = pw.watch[key] || (pw.watch[key] = { first: NOW, count: 0 });
     w.count++;
-    return w.count >= needRuns && NOW - w.first >= needMs;
+    // con soloForti attivo continuo a contare ma non pubblico: se resta vero, esce appena finisce
+    return !soloForti() && w.count >= needRuns && NOW - w.first >= needMs;
   };
   const ev = [];
   if (ranking && ranking.length) {
@@ -899,11 +906,11 @@ async function doPortWatch(state, dry) {
 
   // 4. pubblico, con un limite al giorno
   pw.sent = (pw.sent || []).filter((t) => NOW - t < 48 * H);
-  let quota = Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.filter((t) => t >= romeMidnight(NOW)).length);
+  let quota = soloForti() ? 0 : Math.max(0, (P.massimoAlGiorno || 4) - pw.sent.filter((t) => t >= romeMidnight(NOW)).length);
   if (dry && out.top) log("\nPortWatch, classifica che calcolo: " + out.top.map((r, i) => `${i + 1}. ${r.name} ${pct(r.score)} RT ${r.mode} (${r.testers} tester, ${num(r.fps)} fps)`).join(" | "));
   const done_ = new Set();
   for (const msg of posts) {
-    if (quota <= 0) { log(`PortWatch: limite del giorno raggiunto, rimando: ${msg.label}`); continue; }
+    if (quota <= 0) { log(`PortWatch: ${soloForti() ? "per ora solo le notizie forti" : "limite del giorno raggiunto"}, rimando: ${msg.label}`); continue; }
     if (dry) {
       log("\n--- PUBBLICHEREI (PortWatch)\n" + msg.text.replace(/<[^>]+>/g, ""));
       out.events.push(msg.label);
