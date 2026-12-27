@@ -45,7 +45,7 @@ jobs:
           AZIONE: ${{ github.event.inputs.azione || 'giro' }}
         run: |
           case "$AZIONE" in
-            prova) node bot.js --prova ;;
+            prova) node copertina_post.js ;;
             ciao)  node bot.js --ciao ;;
             controlla) node bot.js --controlla ;;
             *)     node bot.js ;;
