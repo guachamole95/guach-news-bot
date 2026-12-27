@@ -281,6 +281,30 @@ async function telegram(method, body) {
     return j;
   }
 }
+/* La copertina di un video, scaricata da YouTube. L'anteprima del link la fa Telegram e, se il video è appena uscito, a volte
+   resta vuota (27-12-2026): così la foto la mette il bot. Se YouTube non ce l'ha ancora torna null. */
+async function copertina(vid) {
+  for (const q of ["maxresdefault", "sddefault", "hqdefault"]) {
+    try {
+      const r = await fetch(`${process.env.YTIMG || "https://i.ytimg.com"}/vi/${vid}/${q}.jpg`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) continue;
+      const b = Buffer.from(await r.arrayBuffer());
+      if (b.length > 5000) return b; // sotto i 5 KB è il segnaposto grigio
+    } catch (e) { /* provo la misura dopo */ }
+  }
+  return null;
+}
+async function telegramFoto(method, campi, foto) {
+  try {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(campi)) f.append(k, typeof v === "string" ? v : JSON.stringify(v));
+    f.append(method === "sendPhoto" ? "photo" : "foto", new Blob([foto], { type: "image/jpeg" }), "copertina.jpg");
+    const r = await fetch(`${process.env.TELEGRAM_API || "https://api.telegram.org"}/bot${TOKEN}/${method}`, { method: "POST", body: f });
+    return await r.json().catch(() => ({ ok: false, error_code: r.status, description: "risposta non leggibile" }));
+  } catch (e) {
+    return { ok: false, error_code: 0, description: "rete: " + e.message };
+  }
+}
 async function sendPost(msg) {
   if (ARGS.uscita) {
     const f = ARGS.uscita;
@@ -290,6 +314,13 @@ async function sendPost(msg) {
     if (GROUP) list.push({ inoltro: id, gruppo: GROUP.chat, topic: GROUP.topic });
     fs.writeFileSync(f, JSON.stringify(list, null, 1));
     return { ok: true, result: { message_id: id } };
+  }
+  if (msg.foto) {
+    const r = await telegramFoto("sendPhoto", { chat_id: CHAT, caption: msg.text, parse_mode: "HTML", disable_notification: quietNow() || !!msg.silent }, msg.foto);
+    if (r && r.ok) { await shareToGroup(r.result && r.result.message_id); return r; }
+    // con la rete caduta a metà non so se è uscito: non lo mando due volte, riprova il giro dopo
+    if (!r || r.error_code === 0) return r;
+    log(`  ⚠️ copertina rifiutata (${explainTelegramError(r)}): mando il link`);
   }
   const res = await telegram("sendMessage", {
     chat_id: CHAT,
@@ -651,6 +682,9 @@ async function doYouTube(state, firstRun, dry) {
     const link = "https://www.youtube.com/watch?v=" + v.vid;
     const msg = { text: `${SECTION_LABEL.youtube}\n\n<b>${esc(v.title)}</b>\n\n▶️ <a href="${esc(link)}">Guardalo su YouTube</a>`, link };
     if (dry) { log("\n--- PUBBLICHEREI (YouTube)\n" + msg.text.replace(/<[^>]+>/g, "") + "\n    " + link); continue; }
+    msg.foto = await copertina(v.vid);
+    // appena uscito e senza copertina: aspetto un giro (al massimo un'ora), poi esce comunque col link
+    if (!msg.foto && NOW - v.time < 1 * H) { log(`  copertina non ancora pronta per ${v.title}, aspetto il prossimo giro`); continue; }
     const res = await sendPost(msg);
     if (res && res.ok) {
       known.add(v.vid);
