@@ -15,7 +15,8 @@
   "A new free tool called “Stuttometer” can help PC gamers find out why their games are stuttering or suddenly freezing. Instead of just showi…",
   "SteamOS 3.10 Update Enables NVIDIA Support with \"No Hacky Workarounds\"",
   "SteamOS 3.10 can now run games on NVIDIA RTX 4060 GPUs without needing to install extra drivers. In tests, THE FINALS reached 140–160 FPS, …",
-  "Universal MFG Unlocker 1.8.0 Brings DLSS SR, DLAA & Up To 6X Multi Frame Generation To Unsupported Games; We Tested It In Dark Souls III"
+  "Universal MFG Unlocker 1.8.0 Brings DLSS SR, DLAA & Up To 6X Multi Frame Generation To Unsupported Games; We Tested It In Dark Souls III",
+  "ElNino now jailbreaks PS5 14.40 and 14.42: every current firmware has a public jailbreak"
  ],
  "no": [
   "GTA 6 Mod Brings 120 FPS to PS5 Pro Using Frame Generation",
@@ -43,6 +44,8 @@
   "Crackdown Recompiled 1.1 adds LAN co-op and 60 fps co-op to the Xbox 360 game's PC port",
   "Final Fantasy VII Rebirth Path Tracing Mod Fixes Dark Areas With a Summonable Fire Orb That Casts Real RT Shadows and Stays Out of Cutscenes",
   "OnePlus launches 140W Triple port GaN charger for ~$50",
-  "Open-Source Tool Claims To Reduce macOS Gaming Input Lag By 72%, Pushed Quake3e FPS From 120 To 2,094 On Older M4, Newer Titles Like Doom Also Tested"
+  "Open-Source Tool Claims To Reduce macOS Gaming Input Lag By 72%, Pushed Quake3e FPS From 120 To 2,094 On Older M4, Newer Titles Like Doom Also Tested",
+  "CAPCOM Used Barebones Ray Tracing in Resident Evil 4 Remake, Yet a New PC Mod Adds Full Path Tracing and NVIDIA DLSS 5 Neural Rendering",
+  "Several AMD Ryzen Generations Receive Free Performance Boost On Linux With Removal Of 67 Lines Of Redundant Code"
  ]
 }

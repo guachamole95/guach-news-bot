@@ -52,7 +52,7 @@ const TEMI = [
       "\\bmod(s|der|ders|ded)?\\b|\\bfree\\b|open[- ]source|unofficial|developer (fixes|fixed)|without optiscaler|no optiscaler|\\bunlocker\\b|unsupported games|github",
     ],
     // un gioco solo non basta, e le mod che gli FPS li tolgono nemmeno
-    no: GTA6 + "|(path|ray)[- ]tracing mod|\\bpc port\\b|recompiled|decomp|emulator|cuts? an? (rtx|rx)|from \\d+ fps to|no extra performance|free[- ]to[- ]play|goes free|pinpoint|measur|unity|unreal|plugin|cloud",
+    no: GTA6 + "|(path|ray)[- ]tracing mod|(full|adds?|real) (path|ray)[- ]tracing|\\blinux\\b|\\bpc port\\b|recompiled|decomp|emulator|cuts? an? (rtx|rx)|from \\d+ fps to|no extra performance|free[- ]to[- ]play|goes free|pinpoint|measur|unity|unreal|plugin|cloud",
   },
   {
     // 23-12-2026: programmi gratis che servono a chi gioca su PC (Stuttometer), non solo quelli che danno FPS

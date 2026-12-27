@@ -148,7 +148,17 @@ const LEGALE = /\bdmca|takedown|\btak(?:es?|en|ing) down|\btook down|cease[- ]an
    0.9.1 Is Already Out» era passata per una ripetizione della rimozione). Vale solo per i port di GTA 6. */
 const RITORNO = /\b(?:is|are|comes?|goes|already) back\b|\bback (?:online|up|with|on)\b|\breturn(?:s|ed)?\b|resurfac|reappear|comeback|already (?:out|available)|new version|(?:hours|days?) (?:later|after)|\bmoves? to\b|(?:its|their|his|own) (?:own )?server|still (?:alive|available|up)|didn.?t stop|surviv/i;
 const GTA = /\bgta ?(?:6|vi)\b|grand theft auto (?:6|vi)\b|\bvodka\b/i;
-const altroFatto = (a, b) => LEGALE.test(a) !== LEGALE.test(b) || (GTA.test(a) && GTA.test(b) && RITORNO.test(a) !== RITORNO.test(b));
+/* Console bucate: «gira un po' di codice ma non è un jailbreak» non è la stessa notizia di un jailbreak vero, e due strumenti
+   con nomi diversi sono due notizie (il 26-12-2026 «ElNino now jailbreaks PS5 14.40 and 14.42» era passata per una ripetizione
+   di «Galberik 2.0 … but it isn't a jailbreak»). */
+const NON_JB = /(?:isn.?t|is not|not|no|without) (?:a |an |yet a )?(?:full )?jailbreak/i;
+const JB = /jailbr[eo]a?k/i;
+const STRUMENTI = /elnino|galberik|relapse|blu-?point|goldhen|etahen|kaihen|nexhen|ps5sx3|webkitty|y2jb|byepervisor|kstuff|luac0re|p2jb/gi;
+const strumenti = (t) => new Set((t.match(STRUMENTI) || []).map((x) => x.toLowerCase().replace("-", "")));
+const altroHack = (a, b) => JB.test(a) && JB.test(b) && (NON_JB.test(a) !== NON_JB.test(b) || disjoint(strumenti(a), strumenti(b)));
+const altroFatto = (a, b) => LEGALE.test(a) !== LEGALE.test(b) || (GTA.test(a) && GTA.test(b) && RITORNO.test(a) !== RITORNO.test(b)) || altroHack(a, b);
+/* «l'ultimo firmware PS5 è bucato» detto da testate diverse, con o senza il nome dello strumento, è una notizia sola */
+const ULTIMO_FW = (t) => /ps5|playstation 5/i.test(t) && JB.test(t) && !NON_JB.test(t) && /latest|newest|every (?:current )?firmware|all (?:current )?firmwares?|14\.4[02]\b/i.test(t);
 /* versioni, console o fatti diversi ("PS4 13.00" e "PS5 14.40") = notizie diverse, anche se le parole si somigliano */
 function conflict(a, b) {
   return altroFatto(a.title, b.title) || disjoint(versions(a.title), versions(b.title)) || disjoint(platforms(a.title), platforms(b.title));
@@ -492,6 +502,12 @@ async function main() {
   // la stessa versione di un port già annunciata da PortWatch («Vodka 0.9.0»): non la ripeto come notizia
   const pwSaid = (state.portwatch && state.portwatch.detti) || [];
   const saidByPortWatch = (t) => pwSaid.some((d) => NOW - d.t < 72 * H && t.toLowerCase().includes(d.nome) && t.includes(d.ver));
+  // le mod per gli FPS tornano per giorni con titoli diversi (la FSR 6x del 21-12 è riuscita il 25-12): qui guardo una settimana
+  // indietro e contano anche le parole tecniche. Solo per questo tema: sui port di GTA 6 farebbe sparire notizie vere.
+  const stessaMod = (ta, tb) => {
+    const A = new Set(GN.tokens(ta)), B = new Set(GN.tokens(tb)), n = [...A].filter((w) => B.has(w)).length;
+    return n >= 5 && n / Math.min(A.size, B.size) >= 0.45;
+  };
   const pseudo = recentRecords.map((r) => ({ title: r.titolo, desc: "", rec: r }));
   GN._build(stories.map((s) => s.lead).concat(pseudo));
   const fresh_ = [];
@@ -503,6 +519,8 @@ async function main() {
     }
     const ogni = (TEMI.TEMI.find((t) => t.id === st.section) || {}).unaOgniOre;
     if (ogni && (recentRecords.some((r) => r.inviato && r.tema === st.section && NOW - r.t < ogni * H) || fresh_.some((x) => x.section === st.section))) continue;
+    if (st.section === "fps" && state.storie.some((r) => r.inviato && NOW - r.t < 7 * 24 * H && stessaMod(st.title, r.titolo))) continue;
+    if (st.section === "hack" && ULTIMO_FW(st.title) && (recentRecords.some((r) => r.inviato && ULTIMO_FW(r.titolo) && !disjoint(versions(st.title), versions(r.titolo)) && !(versions(st.title).size && !versions(r.titolo).size)) || fresh_.some((x) => x.section === "hack" && ULTIMO_FW(x.title)))) continue;
     // (un articolo finito per sbaglio nella scheda di un altro fatto non vale come già pubblicato)
     let dup = recentRecords.find((r) => r.ids.some((id) => st.ids.indexOf(id) >= 0) && !(r.lead !== st.lead.id && altroFatto(st.title, r.titolo)));
     // nel suo gruppo c'è l'articolo già pubblicato di un'altra testata
