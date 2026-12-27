@@ -3,7 +3,7 @@
    «node prove/gusti.js» e controllare che siano ancora tutti giusti.
 
    Sì: port di GTA 6 su PC (versioni nuove comprese), diffide ai modder, FPS gratis, Windows che migliora per i giochi,
-   programmi gratis per chi gioca su PC, SteamOS su NVIDIA (questi due aggiunti con il suo sì il 23-12-2026),
+   Steam e giochi del PC su Switch 2 bucata (27-12-2026), programmi gratis per chi gioca su PC, SteamOS su NVIDIA (questi due aggiunti con il suo sì il 23-12-2026),
    PS5 che fa girare roba d'altri, servizi giù, hardware da PC finito in mano a un matto (Raspberry, RAM a 5 dollari).
    No: gossip e record su GTA 6, mod di GTA 6 su console, prezzi e ritorni di schede, driver, Denuvo, giochi e console
    vecchi, Switch 2 che fa girare altro, post dei social, brevetti, mod di un gioco solo.
@@ -90,6 +90,17 @@ const TEMI = [
       return pc && (ps5 || sw2 || xbox) && rx("unofficial|fan[- ]made|\\bmodders?\\b|recomp|emulator|exclusives?\\b").test(s);
     },
     no: VECCHIE + "|" + GTA6 + "|on (the |a )?(nintendo )?switch 2|on mac\\b|(?<!un)official|coming to|announce|release date|\\blaunch(es|ed|ing)?\\b|trailer|\\bsold\\b|comparison|\\bvs\\b|digital foundry|\\bcould\\b|crossplay|cross-play|mod browser",
+  },
+  {
+    // 27-12-2026: Switch 2 bucata che fa girare Steam e i giochi del PC (Steamgrator). Un gioco solo portato su Switch 2 resta fuori
+    id: "switch2", nome: "🕹 GIRA DOVE NON DOVREBBE", suona: true,
+    serve: [
+      "switch 2",
+      "\\bsteam\\b(?! deck)|\\bwindows (1[01]|games?|apps?|programs?)\\b|\\bpc games\\b",
+      "\\bhacked\\b|homebrew|jailbroken|\\bmodded\\b|\\bmodders?\\b|\\bhackers?\\b|\\bwine\\b|\\bproton\\b|steam client",
+      "\\bruns?\\b|running|\\bbrings?\\b|\\bboots?\\b|\\bplays?\\b|playable|\\bports?\\b|\\bported\\b|client",
+    ],
+    no: GTA6 + "|\\bbans?\\b|eshop|\\bstreams?\\b|streaming|can(not|'t)|\\bvs\\b|versus|coming to|release date|announce|trailer|\\bprice|\\bbanned?\\b|accounts?\\b|wishlist|controller|top sellers?|charts?\\b",
   },
   {
     id: "hack", nome: "🔓 CONSOLE BUCATE", suona: true,

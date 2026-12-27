@@ -16,7 +16,8 @@
   "SteamOS 3.10 Update Enables NVIDIA Support with \"No Hacky Workarounds\"",
   "SteamOS 3.10 can now run games on NVIDIA RTX 4060 GPUs without needing to install extra drivers. In tests, THE FINALS reached 140–160 FPS, …",
   "Universal MFG Unlocker 1.8.0 Brings DLSS SR, DLAA & Up To 6X Multi Frame Generation To Unsupported Games; We Tested It In Dark Souls III",
-  "ElNino now jailbreaks PS5 14.40 and 14.42: every current firmware has a public jailbreak"
+  "ElNino now jailbreaks PS5 14.40 and 14.42: every current firmware has a public jailbreak",
+  "Steamgrator brings a native Steam client to hacked Nintendo Switch 2 consoles, with Windows games running through Wine"
  ],
  "no": [
   "GTA 6 Mod Brings 120 FPS to PS5 Pro Using Frame Generation",
@@ -46,6 +47,9 @@
   "OnePlus launches 140W Triple port GaN charger for ~$50",
   "Open-Source Tool Claims To Reduce macOS Gaming Input Lag By 72%, Pushed Quake3e FPS From 120 To 2,094 On Older M4, Newer Titles Like Doom Also Tested",
   "CAPCOM Used Barebones Ray Tracing in Resident Evil 4 Remake, Yet a New PC Mod Adds Full Path Tracing and NVIDIA DLSS 5 Neural Rendering",
-  "Several AMD Ryzen Generations Receive Free Performance Boost On Linux With Removal Of 67 Lines Of Redundant Code"
+  "Several AMD Ryzen Generations Receive Free Performance Boost On Linux With Removal Of 67 Lines Of Redundant Code",
+  "Unofficial PC Port of Pikmin 4 Available Now for Download",
+  "NVIDIA’s GTX 1080 Ti Refuses to Die: AI-Assisted DOOM: The Dark Ages Mod Bypasses Mandatory Ray Tracing, Achieves 64 FPS at Native 1080p",
+  "Unreleased GTA VI build nears 60 FPS at 4K DLSS Quality on an RTX 5090, but suffers from 9 FPS lows"
  ]
 }

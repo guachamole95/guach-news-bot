@@ -23,6 +23,7 @@ Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti 
   | 🕹 Gira dove non dovrebbe | PS5 che fa girare roba d'altri, giochi di adesso che scappano dalla loro console. Niente roba vecchia | sì |
   | 🔓 Console bucate | jailbreak ed exploit di PS5 e Xbox Series | sì |
   | 🚨 Server giù | Xbox, PSN, Steam e simili: un post per guasto, entro 3 ore | sì |
+  | 🕹 Gira dove non dovrebbe (Switch 2) | Switch 2 bucata che fa girare Steam e i giochi del PC | sì |
   | 🧰 Gratis per il vostro PC | Programmi gratis o open source per chi gioca su PC (scatti, shader, FPS). Niente Mac, Linux o roba da sviluppatori | no |
   | 🐧 SteamOS su NVIDIA | SteamOS che gira sulle schede NVIDIA, una volta ogni due giorni | no |
   | 🪟 Il vostro PC | Windows 11 che migliora per i giochi. Niente driver, niente bug | no |
