@@ -1,0 +1,16 @@
+{
+  "entro": "2027-01-03T23:59:00+01:00",
+  "foto": "twitch.jpg",
+  "testo": [
+    "📺 <b>GUACH A MOLE È SU TWITCH</b>",
+    "",
+    "Ho aperto il canale Twitch! Ci sto lavorando in questi giorni, tra scene, luci e avvisi, per andare in live il prima possibile.",
+    "",
+    "Lì parleremo con calma di tutto quello che nei video vi racconto di corsa, e giocheremo anche a qualcosa insieme.",
+    "",
+    "Intanto seguitemi, così quando parto vi arriva la notifica.",
+    "",
+    "👉 <a href=\"https://www.twitch.tv/guach_a_mole\">twitch.tv/guach_a_mole</a>"
+  ],
+  "bottone": { "testo": "Seguimi su Twitch", "url": "https://www.twitch.tv/guach_a_mole" }
+}

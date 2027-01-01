@@ -7,6 +7,8 @@ Ogni 15 minuti circa, anche a PC spento, il bot:
 
 - **segue GTA 6 su PC su PortWatch VI** e pubblica solo le cose grosse: quando cambia il primo in classifica, quando un port batte un record (95% o 100% di punteggio, 40, 50 o 60 fps), quando esce una nuova versione vera dei primi 2 in classifica (la 0.9.0 sì, la 0.9.1 no; con le novità principali) e gli articoli di PortWatch (takedown, esclusive). Il link è sempre a PortWatch, mai alla pagina per scaricare i port.
 
+- **pubblica gli annunci di Christian** (dal 02-01-2027): ogni file `.json` nella cartella `annunci` è un post, con testo, foto e pulsante. Esce una volta sola al primo giro utile, poi resta segnato in `stato.json`. Si può dire da quando (`dal`) ed entro quando (`entro`).
+
 - **inoltra ogni post del canale nel topic News di Guach Chat** (dal 19-12-2026): notizie, PortWatch e video YouTube escono nel canale e subito dopo compaiono anche nel gruppo, con la scritta «inoltrato da Guach a Mole». Il bot è admin del gruppo con il solo permesso **Manage Topics** (il topic News è chiuso ai membri). Se l'inoltro non riesce, il post nel canale esce lo stesso e il riepilogo del giro dice perché. Gruppo e topic sono in `impostazioni.js` alla voce `gruppo`; per spegnerlo `attivo: false`.
 
 Gira gratis su GitHub Actions (nei repository pubblici è gratis e senza limiti di minuti).

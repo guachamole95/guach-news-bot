@@ -201,6 +201,7 @@ function saveState(st) {
   lines.push(` "creato": ${JSON.stringify(st.creato)},`);
   lines.push(` "youtube": ${JSON.stringify(st.youtube)},`);
   lines.push(` "radar": ${JSON.stringify(st.radar)},`);
+  if (st.annunci) lines.push(` "annunci": ${JSON.stringify(st.annunci)},`);
   if (st.portwatch) lines.push(` "portwatch": ${JSON.stringify(st.portwatch)},`);
   if (st.appuntamenti) lines.push(` "appuntamenti": ${JSON.stringify(st.appuntamenti.slice(-6))},`);
   if (st.fonti) lines.push(` "fonti": ${JSON.stringify(st.fonti)},`);
@@ -306,17 +307,18 @@ async function telegramFoto(method, campi, foto) {
   }
 }
 async function sendPost(msg) {
+  const tasto = msg.bottone ? { reply_markup: { inline_keyboard: [[{ text: msg.bottone.testo, url: msg.bottone.url }]] } } : {};
   if (ARGS.uscita) {
     const f = ARGS.uscita;
     const list = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : [];
-    list.push({ text: msg.text, link: msg.link, silenzioso: quietNow() || !!msg.silent });
+    list.push({ text: msg.text, link: msg.link, silenzioso: quietNow() || !!msg.silent, ...tasto });
     const id = list.length;
     if (GROUP) list.push({ inoltro: id, gruppo: GROUP.chat, topic: GROUP.topic });
     fs.writeFileSync(f, JSON.stringify(list, null, 1));
     return { ok: true, result: { message_id: id } };
   }
   if (msg.foto) {
-    const r = await telegramFoto("sendPhoto", { chat_id: CHAT, caption: msg.text, parse_mode: "HTML", disable_notification: quietNow() || !!msg.silent }, msg.foto);
+    const r = await telegramFoto("sendPhoto", { chat_id: CHAT, caption: msg.text, parse_mode: "HTML", disable_notification: quietNow() || !!msg.silent, ...tasto }, msg.foto);
     if (r && r.ok) { await shareToGroup(r.result && r.result.message_id); return r; }
     // con la rete caduta a metà non so se è uscito: non lo mando due volte, riprova il giro dopo
     if (!r || r.error_code === 0) return r;
@@ -328,6 +330,7 @@ async function sendPost(msg) {
     parse_mode: "HTML",
     disable_notification: quietNow() || !!msg.silent,
     link_preview_options: msg.link ? { url: msg.link, prefer_large_media: true } : { is_disabled: true },
+    ...tasto,
   });
   if (res && res.ok) await shareToGroup(res.result && res.result.message_id);
   return res;
@@ -377,7 +380,14 @@ async function main() {
   const state = loadState();
   const firstRun = !state.creato;
 
-  // i video nuovi del canale YouTube vengono prima di tutto
+  // gli annunci scritti a mano (cartella annunci) passano davanti a tutto
+  const an = await doAnnunci(state, dry);
+  if (an.failed) {
+    if (!dry) saveState(state);
+    console.error(`\nNon riesco a pubblicare: ${an.failed}`);
+    process.exit(1);
+  }
+  // i video nuovi del canale YouTube vengono prima delle notizie
   const yt = CFG.youtube && CFG.youtube.attivo ? await doYouTube(state, firstRun, dry) : { sent: [], failed: null };
   if (yt.failed) {
     if (!dry) saveState(state);
@@ -660,6 +670,40 @@ async function main() {
     console.error(`\nNon riesco a pubblicare: ${failed}`);
     process.exit(1);
   }
+}
+
+/* Annunci di Christian: un file .json nella cartella annunci = un post. Esce una volta sola, al primo giro utile
+   (tra «dal» e «entro», se ci sono), e resta segnato in stato.json. Il testo è HTML di Telegram. */
+async function doAnnunci(state, dry) {
+  const out = { sent: [], failed: null };
+  const dir = path.join(__dirname, "annunci");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
+  const usciti = new Set(state.annunci || []);
+  for (const f of files) {
+    const id = f.slice(0, -5);
+    if (usciti.has(id)) continue;
+    let a;
+    try { a = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { log(`Annuncio ${id}: file scritto male (${e.message}), lo salto`); continue; }
+    if (!a.testo || (a.dal && NOW < Date.parse(a.dal)) || (a.entro && NOW > Date.parse(a.entro))) continue;
+    const msg = { text: [].concat(a.testo).join("\n"), link: a.link, bottone: a.bottone, silent: !!a.silenzioso };
+    if (a.foto) msg.foto = fs.readFileSync(path.join(dir, path.basename(a.foto)));
+    if (dry) { log(`\n--- PUBBLICHEREI (annuncio ${id})\n` + msg.text.replace(/<[^>]+>/g, "")); continue; }
+    const res = await sendPost(msg);
+    if (res && res.ok) {
+      usciti.add(id);
+      out.sent.push(id);
+      log(`  ✓ annuncio pubblicato: ${id}`);
+      await sleep(1500);
+    } else if (res && res.error_code === 400 && !/chat not found|rights|administrator/i.test(res.description || "")) {
+      usciti.add(id);
+      log(`  ✗ Telegram ha rifiutato l'annuncio ${id} (${explainTelegramError(res)})`);
+    } else {
+      out.failed = explainTelegramError(res);
+      break;
+    }
+  }
+  if (usciti.size) state.annunci = Array.from(usciti).slice(-60);
+  return out;
 }
 
 async function doYouTube(state, firstRun, dry) {
